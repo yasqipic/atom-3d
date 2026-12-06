@@ -38,8 +38,8 @@ h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
 .bn{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 16px;font-size:14.5px}
 .bn.ok{background:var(--okbg);color:var(--gd)}.bn.warn{background:var(--warnbg);color:var(--warn)}.bn.bad{background:var(--badbg);color:var(--bad)}
 .bn span{flex:1 1 220px}
-.tabs{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;color:var(--mut);text-decoration:none;font-size:13px;font-weight:600;gap:2px;border-top:3px solid transparent}
+.tabs{position:fixed;inset:auto 0 0 0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;color:var(--mut);text-decoration:none;font-size:12px;text-align:center;line-height:1.1;font-weight:600;gap:2px;border-top:3px solid transparent}
 .tabs a svg{width:22px;height:22px}
 .tabs a[aria-current=page]{color:var(--gd);border-top-color:var(--g);background:var(--mint)}
 main{max-width:760px;margin:0 auto;padding:14px 14px 24px}
@@ -101,6 +101,14 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .rpw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .rp{font-size:22px;font-weight:700;text-align:right;min-height:54px}
 #n-msg .msg{padding:3px 0}
+.obtn{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:56px;padding:8px 14px;border:2px solid var(--g);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:18px;font-weight:700;text-align:left;cursor:pointer}
+.obtn small{font-size:13.5px;font-weight:600;color:var(--mut)}
+.obtn.none{border-color:var(--line)}
+.ckline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:14.5px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#b8c0c6;vertical-align:-1px}
+.dot.on{background:var(--g)}
+.hrow{font-size:13.5px;margin-top:2px}
+.hedit{margin-top:8px;padding:10px;border:1px dashed var(--line);border-radius:10px}
 .sbar{position:fixed;left:0;right:0;bottom:calc(61px + env(safe-area-inset-bottom));z-index:29;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 -6px 16px rgba(0,0,0,.06)}
 .sbar div{flex:1;line-height:1.2}
 .sbar small{display:block;color:var(--mut);font-size:13px}
@@ -115,19 +123,22 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
       <label class="f"><span>No. nota (opsional)</span><input id="n-no" autocomplete="off" enterkeyhint="done"></label>
     </div>
     <div class="f">
-      <div class="lab"><span style="font-size:13.5px;color:var(--mut);font-weight:600">Outlet (opsional)</span><button class="lnk" type="button" id="n-newout">+ Outlet baru</button></div>
-      <select id="n-outlet" aria-label="Outlet"></select>
+      <span style="font-size:13.5px;color:var(--mut);font-weight:600">Outlet</span>
+      <button class="obtn" type="button" id="n-outlet" aria-haspopup="dialog"><span id="n-outlet-t">Pilih outlet</span><small id="n-outlet-s"></small></button>
+      <div id="n-cek"></div>
     </div>
     <div id="n-nowarn"></div>
   </div>
   <div id="items"></div>
   <button class="btn addbtn" type="button" id="add-item">+ Tambah barang</button>
   <div class="card pay">
-    <label class="f"><span>Uang diterima</span>
+    <div class="seg" id="n-bayar" style="grid-template-columns:1fr 1fr;margin:0" role="group" aria-label="Jenis pembayaran"><button type="button" data-b="tunai" aria-pressed="true">Tunai</button><button type="button" data-b="kredit" aria-pressed="false">Kredit</button></div>
+    <label class="f"><span id="n-uang-l">Uang diterima</span>
       <div class="rpw"><input class="rp n" id="n-uang" inputmode="numeric" autocomplete="off" placeholder="Rp0" enterkeyhint="done"><button class="btn" type="button" id="uang-pas">Uang pas</button></div>
     </label>
     <div class="rowv"><span>Total nota</span><b class="n" id="p-total">Rp0</b></div>
-    <div class="rowv"><span>Selisih (uang − total)</span><b class="n" id="p-sel">—</b></div>
+    <div class="rowv"><span id="p-sel-l">Selisih (uang − total)</span><b class="n" id="p-sel">—</b></div>
+    <div class="msg mut" id="n-bayar-info" hidden>Transaksi kredit dicatat terpisah dan tidak dihitung sebagai uang tunai diterima.</div>
     <div id="n-msg"></div>
   </div>
   <div class="sbar" id="sbar" hidden>
@@ -143,6 +154,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .range{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.paybox{margin:8px 0;display:grid;gap:4px;padding:10px 12px}
+.paybox.kredit{border-color:var(--miss);background:var(--missbg)}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .tile.main{grid-column:1/-1;background:var(--mint);border-color:var(--g)}
 .tile>span{display:block;font-size:13px;color:var(--mut);font-weight:600}
@@ -152,13 +165,13 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .tgt div{border-radius:14px;padding:10px;text-align:center;border:1px solid var(--line)}
 .tgt b{display:block;font-size:28px}
 .tgt span{font-size:12.5px;color:var(--mut);font-weight:600}
-.tgt .okk{background:var(--okbg);border-color:transparent}.tgt .kur{background:var(--warnbg);border-color:transparent}
+.tgt .okk{background:var(--okbg);border-color:transparent}.tgt .kur{background:var(--card)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin:12px 0}
 .seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:inherit;font-weight:700;font-size:14.5px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .olist{display:grid;gap:8px}
 .orow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;width:100%;border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:10px 12px;font:inherit;cursor:pointer}
-.orow.s-ok{border-left-color:var(--g)}.orow.s-kurang{border-left-color:#d79a00}.orow.s-kosong{border-left-color:var(--line)}.orow.s-none{border-left-color:var(--miss);background:var(--missbg)}
+.orow.s-ok{border-left-color:var(--g)}.orow.s-kurang{border-left-color:#aab3b9}.orow.s-kosong{border-left-color:var(--line)}.orow.s-none{border-left-color:var(--miss);background:var(--missbg)}
 .orow b{font-size:16.5px}
 .orow .r{text-align:right;font-weight:700;white-space:nowrap}
 .orow small{color:var(--mut);font-size:13.5px}
@@ -201,16 +214,44 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
 .mrow small{display:block;color:var(--mut);font-size:13.5px}
 .search{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
 </style>
-<section id="v-master" hidden>
-  <div class="seg" style="grid-template-columns:1fr 1fr" id="m-seg">
-    <button type="button" data-m="barang" aria-pressed="true">Barang <span id="m-cb"></span></button>
-    <button type="button" data-m="outlet" aria-pressed="false">Outlet <span id="m-co"></span></button>
-  </div>
+<section id="v-barang" hidden>
+  <h2 style="font-size:20px;margin:4px 0 8px">Master Barang <span id="m-cb" style="color:var(--mut);font-weight:600"></span></h2>
   <div class="search grid2" style="grid-template-columns:minmax(0,1fr) auto">
     <input type="search" id="m-q" placeholder="Cari…" autocomplete="off" aria-label="Cari">
     <button class="btn pri" type="button" id="m-new">+ Baru</button>
   </div>
   <div class="mlist" id="m-list"></div>
+</section>
+
+<!-- ================= OUTLET & STATUS PEMERIKSAAN ================= -->
+<style>
+.ostat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 8px;text-align:center}
+.ostat div{border-radius:12px;padding:8px;background:var(--bg);border:1px solid var(--line)}
+.ostat div.on{background:var(--okbg);border-color:var(--g)}
+.ostat b{display:block;font-size:30px;line-height:1.1}
+.ostat span{font-size:13px;color:var(--mut);font-weight:600}
+.prog{height:10px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:var(--g)}
+.ocard{border:1px solid var(--line);border-left:6px solid #b8c0c6;border-radius:14px;padding:10px 12px;background:var(--bg)}
+.ocard.on{border-left-color:var(--g);background:var(--mint)}
+.oc-h{display:flex;gap:10px;align-items:center}
+.oc-h>div{flex:1}
+.oc-h b{font-size:17px}
+.oc-h small{display:block;color:var(--mut);font-size:13.5px;margin-top:2px}
+.ckbtn{flex:none;min-height:48px;min-width:118px;padding:0 12px;border-radius:12px;border:2px solid #b8c0c6;background:var(--card);color:var(--mut);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.ckbtn.on{background:var(--g);border-color:var(--g);color:#fff}
+.oc-f{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:var(--mut);margin-top:6px}
+</style>
+<section id="v-outlet" hidden>
+  <div class="card">
+    <div class="grid2" style="align-items:end"><label class="f"><span>Tanggal pemeriksaan</span><input type="date" id="o-tgl"></label><button class="btn" type="button" id="o-today">Hari ini</button></div>
+    <div class="ostat"><div><b class="n" id="o-total">0</b><span>Outlet</span></div><div class="on"><b class="n" id="o-sudah">0</b><span>Sudah dicek</span></div><div><b class="n" id="o-belum">0</b><span>Belum dicek</span></div></div>
+    <div class="prog"><i id="o-prog" style="width:0"></i></div>
+  </div>
+  <div class="chips" id="o-filter" style="margin:12px 0" role="group" aria-label="Saring"><button type="button" data-f="semua" aria-pressed="true">Semua</button><button type="button" data-f="belum" aria-pressed="false">Belum dicek</button><button type="button" data-f="sudah" aria-pressed="false">Sudah dicek</button></div>
+  <div class="olist" id="o-list"></div>
+  <div class="grid2" style="margin-top:12px"><button class="btn" type="button" id="o-add">+ Tambah outlet</button><button class="btn" type="button" id="o-default">Buat 23 outlet default</button></div>
+  <p class="msg mut" style="margin-top:10px">Status "sudah dicek" adalah tanda pemeriksaan harian, terpisah dari nota. Outlet tidak otomatis dianggap sudah dicek karena ada nota. Setiap tanggal mulai dari "belum dicek"; riwayat tanggal sebelumnya tetap tersimpan. Ganti nama outlet tidak mengubah nota yang sudah ada.</p>
 </section>
 
 <!-- ================= BACKUP / PENGATURAN ================= -->
@@ -245,7 +286,8 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
 <nav class="tabs" aria-label="Menu utama">
   <a href="#nota" data-go="nota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h5"/></svg>Input Nota</a>
   <a href="#rekap" data-go="rekap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Rekap</a>
-  <a href="#master" data-go="master"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>Master Data</a>
+  <a href="#outlet" data-go="outlet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5M3 9h18v11H3zM9 20v-6h6v6"/></svg>Outlet</a>
+  <a href="#barang" data-go="barang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>Master Barang</a>
   <a href="#backup" data-go="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Backup</a>
 </nav>
 
@@ -271,6 +313,22 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     <input type="search" id="pk-q" placeholder="Cari nama atau kode barang" autocomplete="off" aria-label="Cari barang">
     <div class="pk" id="pk-list"></div>
     <button class="btn wide" type="button" id="pk-new">+ Barang baru</button>
+  </div>
+</div>
+<style>
+.ogrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ogrid button{min-height:64px;border:1px solid var(--line);border-left:5px solid #b8c0c6;border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;padding:6px 8px;cursor:pointer}
+.ogrid button b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ogrid button small{display:block;font-size:12.5px;color:var(--mut)}
+.ogrid button.on{border-left-color:var(--g);background:var(--mint)}
+.ogrid button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-1px}
+</style>
+<div class="ov" id="opick" hidden role="dialog" aria-modal="true" aria-labelledby="op-t">
+  <div class="sh">
+    <div class="sh-h"><h2 id="op-t">Pilih outlet</h2><button class="btn sm" type="button" data-close>Tutup</button></div>
+    <div class="msg mut" id="op-sum"></div>
+    <div class="ogrid" id="op-list"></div>
+    <button class="btn wide" type="button" id="op-none">Tanpa outlet (Outlet tidak ditentukan)</button>
   </div>
 </div>
 <div class="ov" id="bform" hidden role="dialog" aria-modal="true" aria-labelledby="bf-t">
@@ -337,10 +395,10 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
 <div class="ov" id="aform" hidden role="dialog" aria-modal="true" aria-labelledby="af-t">
   <div class="sh">
     <div class="sh-h"><h2 id="af-t">Alokasi internal baru</h2><button class="btn sm" type="button" data-close>Batal</button></div>
-    <div class="alabel" style="margin:0">Membuat pembagian internal dari penjualan asli. Nota asli tidak diubah.</div>
+    <div class="alabel" style="margin:0">Membuat pembagian internal dari penjualan asli. Nota asli tidak diubah. <b>Nota kredit tidak ikut dibagi.</b></div>
     <div class="grid2">
       <label class="f"><span>Tanggal penjualan</span><input type="date" id="af-tgl"></label>
-      <label class="f"><span>Sumber</span><select id="af-scope"><option value="none">Nota tanpa outlet</option><option value="all">Semua nota tanggal itu</option></select></label>
+      <label class="f"><span>Sumber</span><select id="af-scope"><option value="all">Semua nota tunai tanggal itu</option><option value="none">Nota tunai tanpa outlet</option></select></label>
     </div>
     <div id="af-prev" class="card"></div>
     <button class="btn pri wide" type="button" id="af-ok">Buat alokasi (draft)</button>
@@ -499,7 +557,8 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
       l.errors.forEach(function (e) { errors.push(e); });
       if (l.missing.length) missing.push(l.nama + ': ' + l.missing.join(' & ') + ' ' + MISSING);
     });
-    var uangP = parseIntSafe(n.uang, 'Uang diterima', { emptyIsNull: true, rupiah: true });
+    var kredit = n.bayar === 'kredit'; // nota lama tanpa jenis bayar = tunai
+    var uangP = parseIntSafe(n.uang, kredit ? 'Nilai pembayaran kredit' : 'Uang diterima', { emptyIsNull: true, rupiah: true });
     if (uangP.error) errors.push(uangP.error);
     var ok = lines.length > 0 && lines.every(function (l) { return l.status === 'OK'; });
     var total = ok ? sum(lines, function (l) { return l.subtotal; }) : null;
@@ -510,9 +569,13 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     }
     var uang = uangP.error ? null : uangP.value;
     var okLines = !lines.some(function (l) { return l.status === 'ERROR'; });
+    // Tunai: selisih = uang diterima - total. Kredit: sisa tagihan = nilai transaksi - nilai pembayaran.
+    var sisaTagihan = kredit && total !== null && uang !== null ? total - uang : null;
+    if (sisaTagihan !== null && sisaTagihan < 0) errors.push('Nilai pembayaran kredit (' + formatRp(uang) + ') melebihi nilai transaksi (' + formatRp(total) + ')');
     return {
-      lines: lines, total: total, uang: uang,
-      selisih: total !== null && uang !== null ? uang - total : null,
+      lines: lines, total: total, uang: uang, kredit: kredit, bayar: kredit ? 'kredit' : 'tunai',
+      uangTunai: kredit ? null : uang, dibayar: kredit ? uang : null, sisaTagihan: sisaTagihan,
+      selisih: !kredit && total !== null && uang !== null ? uang - total : null,
       totalDus: okLines ? sum(lines, function (l) { return l.dus; }) : null,
       totalPcsLepas: okLines ? sum(lines, function (l) { return l.pcs; }) : null,
       errors: errors, missing: missing,
@@ -524,7 +587,10 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
   function validateForSave(n) {
     var c = calcNota(n), msgs = c.errors.slice();
     c.missing.forEach(function (m) { msgs.push(m + '. Lengkapi harga di Master Data.'); });
-    if (c.uang === null && !c.errors.some(function (e) { return e.indexOf('Uang') === 0; })) msgs.push('Uang diterima belum diisi (isi 0 jika belum dibayar).');
+    if (c.uang === null && !c.errors.some(function (e) { return e.indexOf('Uang') === 0 || e.indexOf('Nilai pembayaran') === 0; })) {
+      msgs.push(c.kredit ? 'Nilai pembayaran kredit belum diisi (isi 0 jika belum ada pembayaran).' : 'Uang diterima belum diisi (isi 0 jika belum dibayar).');
+    }
+    if (n.bayar && n.bayar !== 'tunai' && n.bayar !== 'kredit') msgs.push('Jenis pembayaran tidak dikenal.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(n.tanggal || ''))) msgs.push('Tanggal transaksi belum diisi.');
     return { ok: msgs.length === 0, messages: msgs, calc: c };
   }
@@ -537,7 +603,7 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
   }
   function notaSignature(n) {
     var items = (n.items || []).map(function (it) { return [it.barangId || String(it.nama || '').toLowerCase(), +it.dus || 0, +it.pcs || 0].join(':'); }).sort();
-    return [n.tanggal, n.outletId || '', String(n.noNota || '').trim().toLowerCase(), n.uang, items.join('|')].join('#');
+    return [n.tanggal, n.outletId || '', String(n.noNota || '').trim().toLowerCase(), n.bayar === 'kredit' ? 'K' : 'T', n.uang, items.join('|')].join('#');
   }
   function identicalNotas(notas, n) {
     var sig = notaSignature(n);
@@ -557,13 +623,24 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
 
   /* ---------------- rekap ---------------- */
   function emptyAgg() {
-    return { jumlahNota: 0, total: 0, uang: 0, selisih: 0, notaHargaKurang: 0, uangKosong: 0, dus: 0, pcs: 0 };
+    // uang & selisih = TUNAI saja. Kredit dicatat terpisah (nilai, dibayar, sisa tagihan).
+    return { jumlahNota: 0, total: 0, uang: 0, selisih: 0, notaHargaKurang: 0, uangKosong: 0, dus: 0, pcs: 0,
+      tunaiNota: 0, tunaiTotal: 0, kreditNota: 0, kreditTotal: 0, kreditDibayar: 0, kreditSisa: 0 };
   }
   function addAgg(a, c) {
     a.jumlahNota++;
     if (c.total !== null) a.total += c.total; else a.notaHargaKurang++;
-    if (c.uang !== null) a.uang += c.uang; else a.uangKosong++;
-    if (c.selisih !== null) a.selisih += c.selisih;
+    if (c.kredit) {
+      a.kreditNota++;
+      if (c.total !== null) a.kreditTotal += c.total;
+      if (c.dibayar !== null) a.kreditDibayar += c.dibayar;
+      if (c.sisaTagihan !== null) a.kreditSisa += c.sisaTagihan;
+    } else {
+      a.tunaiNota++;
+      if (c.total !== null) a.tunaiTotal += c.total;
+      if (c.uang !== null) a.uang += c.uang; else a.uangKosong++;
+      if (c.selisih !== null) a.selisih += c.selisih;
+    }
     if (c.totalDus !== null) { a.dus += c.totalDus; a.pcs += c.totalPcsLepas; }
   }
   function barangKey(it) { return it.barangId ? 'id:' + it.barangId : 'nm:' + String(it.nama || '').trim().toLowerCase(); }
@@ -591,11 +668,13 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
       return G[key];
     }
     (outlets || []).forEach(function (o) { grp(o.id, o.nama, 'outlet'); });
-    var T = emptyAgg(), BM = {}, BO = [], seen = {};
+    var T = emptyAgg(), BM = {}, BO = [], seen = {}, H = {};
     list.forEach(function (n) {
       if (seen[n.id]) return; // jangan hitung nota yang sama dua kali
       seen[n.id] = 1;
       var c = calcNota(n);
+      var tg = String(n.tanggal);
+      addAgg(H[tg] = H[tg] || Object.assign(emptyAgg(), { tanggal: tg }), c);
       var key, nama, jenis;
       if (!n.outletId) { key = NONE_ID; nama = NONE_NAME; jenis = 'none'; }
       else if (om[n.outletId]) { key = n.outletId; nama = om[n.outletId].nama; jenis = 'outlet'; }
@@ -617,6 +696,7 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     var barang = sortBarang(BM, BO);
     var r = {
       notas: list, total: T, outlet: outletRows, barang: barang,
+      hari: Object.keys(H).sort().map(function (k) { return H[k]; }),
       outletAktif: outletRows.filter(function (g) { return g.jenis === 'outlet'; }).length,
       outletBertransaksi: outletRows.filter(function (g) { return g.jenis === 'outlet' && g.jumlahNota > 0; }).length
     };
@@ -632,6 +712,12 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     if (sum(o, function (g) { return g.uang; }) !== r.total.uang) issues.push('Uang per outlet ≠ total');
     if (sum(o, function (g) { return g.selisih; }) !== r.total.selisih) issues.push('Selisih per outlet ≠ total');
     if (sum(r.barang, function (b) { return b.nilai; }) !== r.total.total) issues.push('Penjualan per barang ≠ total');
+    ['kreditTotal', 'kreditDibayar', 'kreditSisa', 'tunaiTotal', 'jumlahNota'].forEach(function (f) {
+      if (sum(o, function (g) { return g[f]; }) !== r.total[f]) issues.push(f + ' per outlet ≠ total');
+      if (r.hari && sum(r.hari, function (h) { return h[f]; }) !== r.total[f]) issues.push(f + ' per tanggal ≠ total');
+    });
+    if (r.hari && sum(r.hari, function (h) { return h.total; }) !== r.total.total) issues.push('Penjualan per tanggal ≠ total');
+    if (r.total.tunaiTotal + r.total.kreditTotal !== r.total.total) issues.push('Tunai + kredit ≠ total');
     if (sum(r.barang, function (b) { return b.dus; }) !== r.total.dus || sum(r.barang, function (b) { return b.pcs; }) !== r.total.pcs) issues.push('Dus/pcs per barang ≠ total');
     return { ok: issues.length === 0, issues: issues };
   }
@@ -709,9 +795,10 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     if (pcs > 0 && it.hargaPcs == null) return null;
     return (dus > 0 ? dus * it.hargaDus : 0) + (pcs > 0 ? pcs * it.hargaPcs : 0);
   }
-  // scope: 'none' = hanya nota tanpa outlet; 'all' = semua nota tanggal itu
+  // scope: 'none' = hanya nota tunai tanpa outlet; 'all' = semua nota tunai tanggal itu
   function buildSumber(notas, tanggal, scope) {
-    var list = (notas || []).filter(function (n) { return n.tanggal === tanggal && (scope === 'all' || !n.outletId); });
+    // Hanya nota TUNAI. Transaksi kredit tidak ikut dibagi.
+    var list = (notas || []).filter(function (n) { return n.tanggal === tanggal && n.bayar !== 'kredit' && (scope === 'all' || !n.outletId); });
     var M = {}, order = [];
     list.forEach(function (n) {
       var c = calcNota(n);
@@ -849,9 +936,34 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     });
   }
 
+  /* ---------------- outlet default & status pemeriksaan ---------------- */
+  // 23 outlet default berlabel sementara Outlet A–W. Hanya dipakai bila daftar outlet masih kosong.
+  function defaultOutlets() {
+    return 'ABCDEFGHIJKLMNOPQRSTUVW'.split('').map(function (h) {
+      return { id: 'out-' + h, nama: 'Outlet ' + h, kode: h, catatan: '', demo: false };
+    });
+  }
+  // Status pemeriksaan per tanggal: cek[tanggal][outletId] = { waktu }.
+  // Terpisah dari transaksi: ada nota TIDAK berarti sudah dicek, dan sebaliknya.
+  function normCek(c) {
+    var out = {};
+    if (!c || typeof c !== 'object') return out;
+    Object.keys(c).forEach(function (t) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || !c[t] || typeof c[t] !== 'object') return;
+      out[t] = {};
+      Object.keys(c[t]).forEach(function (id) { if (c[t][id]) out[t][id] = { waktu: str(c[t][id].waktu) }; });
+    });
+    return out;
+  }
+  function cekRingkasan(cek, outlets, tanggal) {
+    var day = (cek && cek[tanggal]) || {};
+    var sudah = (outlets || []).filter(function (o) { return !!day[o.id]; }).length;
+    return { total: (outlets || []).length, sudah: sudah, belum: (outlets || []).length - sudah };
+  }
+
   /* ---------------- struktur data V2 ---------------- */
   function emptyState() {
-    return { app: 'salesman-cash-assistant', v: 2, barang: [], outlet: [], nota: [], alokasi: [], draft: null, legacyV1: null, migrasiV1: null };
+    return { app: 'salesman-cash-assistant', v: 2, barang: [], outlet: [], nota: [], alokasi: [], cek: {}, draft: null, legacyV1: null, migrasiV1: null };
   }
   function toIntOrNull(v, rupiah) {
     var p = parseIntSafe(v, 'x', { emptyIsNull: true, rupiah: !!rupiah });
@@ -863,7 +975,9 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     return {
       barangId: it.barangId ? str(it.barangId) : null, kode: str(it.kode), nama: str(it.nama),
       isi: toIntOrNull(it.isi), hargaDus: toIntOrNull(it.hargaDus, 1), hargaPcs: toIntOrNull(it.hargaPcs, 1),
-      dus: toIntOrNull(it.dus) || 0, pcs: toIntOrNull(it.pcs) || 0
+      dus: toIntOrNull(it.dus) || 0, pcs: toIntOrNull(it.pcs) || 0,
+      hargaAsliDus: it.hargaAsliDus === undefined ? toIntOrNull(it.hargaDus, 1) : toIntOrNull(it.hargaAsliDus, 1),
+      hargaAsliPcs: it.hargaAsliPcs === undefined ? toIntOrNull(it.hargaPcs, 1) : toIntOrNull(it.hargaAsliPcs, 1)
     };
   }
 
@@ -882,11 +996,12 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     s.nota = o.nota.filter(function (n) { return n && n.id; }).map(function (n) {
       return {
         id: str(n.id), tanggal: str(n.tanggal), outletId: n.outletId ? str(n.outletId) : null, outletNama: str(n.outletNama),
-        noNota: str(n.noNota), items: (n.items || []).map(normItem), uang: toIntOrNull(n.uang, 1),
+        noNota: str(n.noNota), items: (n.items || []).map(normItem), uang: toIntOrNull(n.uang, 1), bayar: n.bayar === 'kredit' ? 'kredit' : 'tunai',
         dibuat: str(n.dibuat), diubah: str(n.diubah), demo: !!n.demo, legacy: n.legacy || null
       };
     });
     s.alokasi = normAlokasi(o.alokasi); // modul alokasi internal (terpisah dari nota)
+    s.cek = normCek(o.cek); // status pemeriksaan outlet per tanggal
     s.draft = o.draft || null;
     s.legacyV1 = o.legacyV1 || null;
     s.migrasiV1 = o.migrasiV1 || null;
@@ -917,7 +1032,7 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
         id: str(n.id), tanggal: str(n.tanggal), outletId: n.outletId ? str(n.outletId) : null,
         outletNama: n.outletId && om[n.outletId] ? str(om[n.outletId].nama) : '', noNota: str(n.noNota),
         items: (n.items || []).map(function (it) { var x = normItem(it); x.barangId = idOf(it.kode); x.kode = str(it.kode).toUpperCase(); return x; }),
-        uang: u.error ? null : u.value, dibuat: str(n.dibuat), diubah: '', demo: !!n.demo,
+        uang: u.error ? null : u.value, bayar: 'tunai', dibuat: str(n.dibuat), diubah: '', demo: !!n.demo,
         legacy: { qtyTertulis: str(n.qtyTertulis), totalTertulis: str(n.totalTertulis), sudahTab: !!n.sudahTab, konfirmasi: !!n.konfirmasi }
       };
     });
@@ -952,7 +1067,7 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     parseIntSafe: parseIntSafe, parseRp: parseRp, num: num, formatRp: formatRp, suggestHargaPcs: suggestHargaPcs, dusPcsText: dusPcsText,
     calcLine: calcLine, calcNota: calcNota, validateForSave: validateForSave,
     sameNoNota: sameNoNota, targetJenis: targetJenis, TARGET_JENIS: TARGET_JENIS, ST_OK: ST_OK, ST_KURANG: ST_KURANG, ST_KOSONG: ST_KOSONG, identicalNotas: identicalNotas, filterNotas: filterNotas, rekap: rekap, verifyRekap: verifyRekap,
-    emptyState: emptyState, LABEL_ALOKASI: LABEL_ALOKASI, buildSumber: buildSumber, calcAlokasi: calcAlokasi, setQty: setQty, bagiRata: bagiRata, diffBaris: diffBaris, normalizeV2: normalizeV2, migrateV1: migrateV1, readBackup: readBackup, toCSV: toCSV, mapBy: mapBy
+    emptyState: emptyState, defaultOutlets: defaultOutlets, cekRingkasan: cekRingkasan, LABEL_ALOKASI: LABEL_ALOKASI, buildSumber: buildSumber, calcAlokasi: calcAlokasi, setQty: setQty, bagiRata: bagiRata, diffBaris: diffBaris, normalizeV2: normalizeV2, migrateV1: migrateV1, readBackup: readBackup, toCSV: toCSV, mapBy: mapBy
   };
 });
 
@@ -1004,8 +1119,10 @@ try { meta = JSON.parse(lsGet(KM) || '{}') || {}; } catch (e) { meta = {}; }
   S = C.emptyState();
 })();
 if (!S.draft) S.draft = newDraft();
+if (!S.draft.bayar) S.draft.bayar = 'tunai';
+if (!S.cek) S.cek = {};
 
-function newDraft(tgl) { return { id: null, tanggal: tgl || today(), outletId: '', noNota: '', items: [], uang: null }; }
+function newDraft(tgl) { return { id: null, tanggal: tgl || today(), outletId: '', noNota: '', items: [], uang: null, bayar: 'tunai' }; }
 let saveOk = true, draftTimer = null;
 function persist() {
   clearTimeout(draftTimer);
@@ -1037,7 +1154,17 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-close]'); if (c) { c.closest('.ov').hidden = true; return; }
   if (e.target.classList.contains('ov') && e.target.id !== 'modal') e.target.hidden = true;
 });
-const badgeTarget = st => st === C.ST_OK ? `<span class="b ok">${st}</span>` : st === C.ST_KURANG ? `<span class="b warn">${st}</span>` : `<span class="b mut">${esc(st)}</span>`;
+const badgeTarget = st => st === C.ST_OK ? `<span class="b ok">${st}</span>` : `<span class="b mut">${esc(st)}</span>`;
+const jenisBadge = j => `<span class="b ${j >= C.TARGET_JENIS ? 'ok' : 'mut'}">${j}/${C.TARGET_JENIS} jenis</span>`;
+/* ---------- status pemeriksaan outlet (per tanggal, terpisah dari nota) ---------- */
+const cekDay = t => (S.cek[t] = S.cek[t] || {});
+const isCek = (t, id) => !!(S.cek[t] && S.cek[t][id]);
+function setCek(t, id, on) {
+  const day = cekDay(t);
+  if (on) day[id] = { waktu: new Date().toISOString() }; else delete day[id];
+  persist();
+}
+function notaHariOutlet(t) { const m = {}; S.nota.forEach(n => { if (n.tanggal === t && n.outletId) m[n.outletId] = (m[n.outletId] || 0) + 1; }); return m; }
 const selHTML = v => v === null || v === undefined ? '—' : `<span class="${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}">${esc(rp(v))}</span>`;
 const selWord = v => v === null ? '' : v < 0 ? ' (kurang)' : v > 0 ? ' (lebih)' : ' (pas)';
 const demoTag = x => x && x.demo ? '<span class="tag">DEMO</span>' : '';
@@ -1079,17 +1206,35 @@ function intFrom(el, max = 6) { const d = el.value.replace(/\D/g, '').slice(0, m
 
 /* =============== INPUT NOTA =============== */
 const D = () => S.draft;
-function snapOf(b) { return { barangId: b.id, kode: b.kode || '', nama: b.nama, isi: b.isi, hargaDus: b.hargaDus, hargaPcs: b.hargaPcs, dus: 0, pcs: 0 }; }
+function snapOf(b) { return { barangId: b.id, kode: b.kode || '', nama: b.nama, isi: b.isi, hargaDus: b.hargaDus, hargaPcs: b.hargaPcs, hargaAsliDus: b.hargaDus, hargaAsliPcs: b.hargaPcs, dus: 0, pcs: 0 }; }
+function outletLabel(id) {
+  if (!id) return C.NONE_NAME;
+  const o = om()[id]; if (o) return o.nama;
+  return ((S.nota.find(n => n.id === D().id) || {}).outletNama || 'Outlet') + ' (sudah dihapus)';
+}
 function renderOutletSelect() {
-  const sel = $('#n-outlet'), list = S.outlet.slice().sort(sortNama);
-  sel.innerHTML = `<option value="">— ${esc(C.NONE_NAME)} —</option>` + list.map(o => `<option value="${esc(o.id)}">${esc(o.nama)}${o.demo ? ' · DEMO' : ''}</option>`).join('') +
-    (D().outletId && !list.some(o => o.id === D().outletId) ? `<option value="${esc(D().outletId)}">${esc((S.nota.find(n => n.id === D().id) || {}).outletNama || 'Outlet')} (sudah dihapus)</option>` : '');
-  sel.value = D().outletId || '';
+  const d = D(), id = d.outletId || '';
+  $('#n-outlet-t').textContent = id ? outletLabel(id) : 'Pilih outlet';
+  $('#n-outlet').classList.toggle('none', !id);
+  const nn = notaHariOutlet(d.tanggal);
+  $('#n-outlet-s').textContent = id ? `${nn[id] || 0} nota tersimpan pada ${fmtTgl(d.tanggal)}` : 'Ketuk untuk memilih (boleh dikosongkan)';
+  const ck = id && om()[id] ? isCek(d.tanggal, id) : null;
+  $('#n-cek').innerHTML = ck === null ? '' : `<div class="ckline"><span class="dot${ck ? ' on' : ''}"></span><span>${ck ? '<b style="color:var(--gd)">Sudah dicek</b>' : 'Belum dicek'} · ${fmtTgl(d.tanggal)}</span><button class="btn sm${ck ? '' : ' pri'}" type="button" id="n-cektgl">${ck ? 'Batalkan' : 'Tandai sudah dicek'}</button></div>`;
+  const b = $('#n-cektgl'); if (b) b.onclick = () => { setCek(D().tanggal, id, !ck); renderOutletSelect(); toast(ck ? 'Status pemeriksaan dibatalkan' : 'Ditandai sudah dicek'); };
+}
+function renderOutletPicker() {
+  const d = D(), t = d.tanggal, nn = notaHariOutlet(t), r = C.cekRingkasan(S.cek, S.outlet, t);
+  $('#op-sum').textContent = `${fmtTgl(t)} · ${r.total} outlet · sudah dicek ${r.sudah} · belum ${r.belum}`;
+  $('#op-list').innerHTML = S.outlet.slice().sort(sortNama).map(o => {
+    const ck = isCek(t, o.id);
+    return `<button type="button" data-opick="${esc(o.id)}" class="${ck ? 'on' : ''}" aria-pressed="${d.outletId === o.id}"><b>${esc(o.nama)}</b><small>${ck ? '✓ dicek' : 'belum dicek'}${nn[o.id] ? ' · ' + nn[o.id] + ' nota' : ''}</small></button>`;
+  }).join('') || '<div class="empty">Belum ada outlet.</div>';
 }
 function itemHTML(it, i) {
   const info = [it.hargaDus === null ? 'harga dus ' + C.MISSING : rp(it.hargaDus) + '/dus', it.isi ? 'isi ' + it.isi : 'isi ?', it.hargaPcs === null ? 'harga pcs ' + C.MISSING : rp(it.hargaPcs) + '/pcs'].join(' · ');
   return `<div class="it" data-i="${i}">
-    <div class="it-h"><div><b>${esc(it.nama)}</b><small>${esc(info)}</small></div><button class="x" type="button" data-del="${i}" aria-label="Hapus ${esc(it.nama)}">✕</button></div>
+    <div class="it-h"><div><b>${esc(it.nama)}</b><small id="li-${i}">${esc(info)}</small><div class="hrow"><span id="lb-${i}"></span><button class="lnk" type="button" data-ph="${i}">Ubah harga</button></div></div><button class="x" type="button" data-del="${i}" aria-label="Hapus ${esc(it.nama)}">✕</button></div>
+    <div class="hedit" id="he-${i}" hidden><div class="grid2"><label class="f"><span>Harga dus (nota ini)</span><input data-hp="hargaDus" inputmode="numeric" autocomplete="off" placeholder="${C.MISSING}"></label><label class="f"><span>Harga pcs (nota ini)</span><input data-hp="hargaPcs" inputmode="numeric" autocomplete="off" placeholder="${C.MISSING}"></label></div><div class="msg mut" style="font-size:13px">Hanya untuk nota ini. Master barang tidak berubah. Harga master: ${esc(it.hargaAsliDus == null ? C.MISSING : rp(it.hargaAsliDus))}/dus · ${esc(it.hargaAsliPcs == null ? C.MISSING : rp(it.hargaAsliPcs))}/pcs</div></div>
     <div class="qty">
       <div class="stp"><span>Dus</span><div><button type="button" data-st="dus" data-d="-1" aria-label="Kurangi dus">−</button><input data-q="dus" inputmode="numeric" value="${it.dus || ''}" placeholder="0" aria-label="Jumlah dus ${esc(it.nama)}" enterkeyhint="next"><button type="button" data-st="dus" data-d="1" aria-label="Tambah dus">+</button></div></div>
       <div class="stp"><span>Pcs</span><div><button type="button" data-st="pcs" data-d="-1" aria-label="Kurangi pcs">−</button><input data-q="pcs" inputmode="numeric" value="${it.pcs || ''}" placeholder="0" aria-label="Jumlah pcs ${esc(it.nama)}" enterkeyhint="done"><button type="button" data-st="pcs" data-d="1" aria-label="Tambah pcs">+</button></div></div>
@@ -1100,6 +1245,11 @@ function itemHTML(it, i) {
 }
 function renderItems() {
   $('#items').innerHTML = D().items.length ? D().items.map(itemHTML).join('') : '<div class="empty">Belum ada barang. Tekan <b>+ Tambah barang</b> lalu pilih dari master barang.</div>';
+  document.querySelectorAll('#items [data-hp]').forEach(el => {
+    const i = +el.closest('.it').dataset.i, f = el.dataset.hp;
+    setRp(el, D().items[i][f]);
+    bindRp(el, v => { D().items[i][f] = v; persistSoon(); updateNota(); });
+  });
   updateNota();
 }
 function updateNota() {
@@ -1116,12 +1266,15 @@ function updateNota() {
     const msgs = l.status === 'ERROR' && (l.dus || l.pcs) ? l.errors : l.missing.length ? [l.missing.join(' & ') + ' belum ada di master. Lengkapi di Master Data.'] : [];
     m.innerHTML = msgs.map(x => `<div class="msg bad">${esc(x)}</div>`).join('');
     s.parentElement.parentElement.classList.toggle('bad', l.status !== 'OK' && !!(l.dus || l.pcs || l.missing.length));
-    void it;
+    $('#li-' + i).textContent = [it.hargaDus === null ? 'harga dus ' + C.MISSING : rp(it.hargaDus) + '/dus', it.isi ? 'isi ' + it.isi : 'isi ?', it.hargaPcs === null ? 'harga pcs ' + C.MISSING : rp(it.hargaPcs) + '/pcs'].join(' · ');
+    const ubah = (it.hargaAsliDus !== undefined && it.hargaDus !== it.hargaAsliDus) || (it.hargaAsliPcs !== undefined && it.hargaPcs !== it.hargaAsliPcs);
+    $('#lb-' + i).innerHTML = ubah ? `<span class="b warn">harga diubah</span> <button class="lnk" type="button" data-pr="${i}">Pakai harga master</button> · ` : '';
   });
   $('#p-total').textContent = c.total === null ? (d.items.length ? 'Belum lengkap' : 'Rp0') : rp(c.total);
   $('#s-total').textContent = c.total === null ? (d.items.length ? 'Belum lengkap' : 'Rp0') : rp(c.total);
   $('#s-n').textContent = d.items.length;
-  $('#p-sel').innerHTML = c.selisih === null ? (c.uang === null ? '<span class="msg mut">isi uang diterima</span>' : '—') : selHTML(c.selisih) + esc(selWord(c.selisih));
+  if (c.kredit) $('#p-sel').innerHTML = c.sisaTagihan === null ? (c.uang === null ? '<span class="msg mut">isi nilai pembayaran</span>' : '—') : esc(rp(c.sisaTagihan));
+  else $('#p-sel').innerHTML = c.selisih === null ? (c.uang === null ? '<span class="msg mut">isi uang diterima</span>' : '—') : selHTML(c.selisih) + esc(selWord(c.selisih));
   const w = C.sameNoNota(S.nota, d.noNota, d.id);
   $('#n-nowarn').innerHTML = w.length ? `<div class="msg warn">No. nota "${esc(d.noNota.trim())}" sudah dipakai di ${w.length} nota lain (${w.slice(0, 3).map(n => fmtTgl(n.tanggal)).join(', ')}). Periksa agar tidak dobel.</div>` : '';
 }
@@ -1130,23 +1283,42 @@ function renderNota() {
   $('#editbar').hidden = !d.id;
   if (d.id) { const o = S.nota.find(n => n.id === d.id); $('#edit-t').textContent = 'Mengedit nota ' + (o && o.noNota ? o.noNota + ' ' : '') + 'tanggal ' + fmtTgl(o ? o.tanggal : d.tanggal); }
   $('#n-tgl').value = d.tanggal; $('#n-no').value = d.noNota; setRp($('#n-uang'), d.uang);
-  renderOutletSelect(); renderItems(); $('#n-msg').innerHTML = '';
+  renderOutletSelect(); paintBayar(); renderItems(); $('#n-msg').innerHTML = '';
 }
-$('#n-tgl').addEventListener('change', e => { D().tanggal = e.target.value; persistSoon(); });
+$('#n-tgl').addEventListener('change', e => { D().tanggal = e.target.value; persistSoon(); renderOutletSelect(); });
 $('#n-no').addEventListener('input', e => { D().noNota = e.target.value; persistSoon(); updateNota(); });
-$('#n-outlet').addEventListener('change', e => { D().outletId = e.target.value; persistSoon(); });
+$('#n-outlet').onclick = () => { renderOutletPicker(); openOv('#opick'); };
+$('#op-list').addEventListener('click', e => { const b = e.target.closest('[data-opick]'); if (!b) return; D().outletId = b.dataset.opick; persistSoon(); closeOv('#opick'); renderOutletSelect(); });
+$('#op-none').onclick = () => { D().outletId = ''; persistSoon(); closeOv('#opick'); renderOutletSelect(); };
+$('#n-bayar').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; D().bayar = b.dataset.b; persistSoon(); paintBayar(); updateNota(); });
+function paintBayar() {
+  const k = D().bayar === 'kredit';
+  document.querySelectorAll('#n-bayar button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.b === D().bayar)));
+  $('#n-uang-l').textContent = k ? 'Nilai pembayaran (dibayar sekarang)' : 'Uang diterima';
+  $('#uang-pas').textContent = k ? 'Belum bayar' : 'Uang pas';
+  $('#p-sel-l').textContent = k ? 'Sisa tagihan (nilai − dibayar)' : 'Selisih (uang − total)';
+  $('#n-bayar-info').hidden = !k;
+}
 bindRp($('#n-uang'), v => { D().uang = v; persistSoon(); updateNota(); });
 $('#uang-pas').onclick = () => {
   const c = C.calcNota(D());
-  if (c.total === null) { toast(D().items.length ? 'Total belum lengkap' : 'Tambahkan barang dulu'); return; }
-  D().uang = c.total; setRp($('#n-uang'), c.total); persistSoon(); updateNota();
+  if (c.total === null && D().bayar !== 'kredit') { toast(D().items.length ? 'Total belum lengkap' : 'Tambahkan barang dulu'); return; }
+  const v = D().bayar === 'kredit' ? 0 : c.total;
+  D().uang = v; setRp($('#n-uang'), v); persistSoon(); updateNota();
 };
 $('#items').addEventListener('input', e => {
   const t = e.target, card = t.closest('.it'); if (!card || !t.dataset.q) return;
   D().items[+card.dataset.i][t.dataset.q] = intFrom(t); persistSoon(); updateNota();
 });
 $('#items').addEventListener('click', async e => {
-  const st = e.target.closest('[data-st]'), del = e.target.closest('[data-del]');
+  const st = e.target.closest('[data-st]'), del = e.target.closest('[data-del]'), ph = e.target.closest('[data-ph]'), pr = e.target.closest('[data-pr]');
+  if (ph) { const h = $('#he-' + ph.dataset.ph); h.hidden = !h.hidden; if (!h.hidden) h.querySelector('input').focus(); return; }
+  if (pr) {
+    const i = +pr.dataset.pr, it = D().items[i];
+    it.hargaDus = it.hargaAsliDus ?? null; it.hargaPcs = it.hargaAsliPcs ?? null;
+    document.querySelectorAll(`.it[data-i="${i}"] [data-hp]`).forEach(el => setRp(el, it[el.dataset.hp]));
+    persistSoon(); updateNota(); return;
+  }
   if (st) {
     const i = +st.closest('.it').dataset.i, k = st.dataset.st, it = D().items[i];
     it[k] = Math.max(0, (it[k] || 0) + +st.dataset.d);
@@ -1162,7 +1334,7 @@ $('#edit-cancel').onclick = async () => {
   if (!(await ask('Batalkan edit? Perubahan yang belum disimpan dibuang. Nota tersimpan tidak berubah.', 'Batalkan edit'))) return;
   S.draft = newDraft(); persist(); renderNota();
 };
-$('#n-newout').onclick = () => openOutletForm(null, o => { D().outletId = o.id; persistSoon(); renderOutletSelect(); });
+
 
 let saving = false;
 $('#n-save').onclick = async () => {
@@ -1186,15 +1358,15 @@ $('#n-save').onclick = async () => {
       id: old ? old.id : uid(), tanggal: d.tanggal, outletId: d.outletId || null,
       outletNama: o ? o.nama : (old && old.outletId === d.outletId ? old.outletNama : ''),
       noNota: d.noNota.trim(),
-      items: d.items.map(it => ({ barangId: it.barangId, kode: it.kode || '', nama: it.nama, isi: it.isi, hargaDus: it.hargaDus, hargaPcs: it.hargaPcs, dus: it.dus || 0, pcs: it.pcs || 0 })),
-      uang: v.calc.uang, dibuat: old ? old.dibuat : now, diubah: old ? now : '', demo: old ? old.demo : false, legacy: old ? old.legacy : null
+      items: d.items.map(it => ({ barangId: it.barangId, kode: it.kode || '', nama: it.nama, isi: it.isi, hargaDus: it.hargaDus, hargaPcs: it.hargaPcs, hargaAsliDus: it.hargaAsliDus ?? it.hargaDus, hargaAsliPcs: it.hargaAsliPcs ?? it.hargaPcs, dus: it.dus || 0, pcs: it.pcs || 0 })),
+      uang: v.calc.uang, bayar: d.bayar === 'kredit' ? 'kredit' : 'tunai', dibuat: old ? old.dibuat : now, diubah: old ? now : '', demo: old ? old.demo : false, legacy: old ? old.legacy : null
     };
     const prevNota = S.nota.slice(), prevDraft = S.draft;
     if (old) S.nota[S.nota.indexOf(old)] = rec; else S.nota.push(rec);
     S.draft = newDraft(d.tanggal);
     if (!persist()) { S.nota = prevNota; S.draft = prevDraft; toast('Gagal menyimpan ke HP. Nota belum tersimpan.'); return; }
     renderNota(); window.scrollTo(0, 0);
-    toast((old ? 'Perubahan disimpan · ' : 'Nota tersimpan · ') + rp(v.calc.total) + ' · ' + (o ? o.nama : C.NONE_NAME));
+    toast((old ? 'Perubahan disimpan · ' : 'Nota tersimpan · ') + (rec.bayar === 'kredit' ? 'KREDIT ' : '') + rp(v.calc.total) + ' · ' + (o ? o.nama : C.NONE_NAME));
   } finally { saving = false; }
 };
 
@@ -1216,7 +1388,7 @@ function focusQty(i) {
   const el = document.querySelector(`.it[data-i="${i}"] [data-q="dus"]`);
   if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
 }
-$('#add-item').onclick = () => { $('#pk-q').value = ''; renderPicker(); openOv('#picker'); setTimeout(() => $('#pk-q').focus(), 50); };
+$('#add-item').onclick = () => { $('#pk-q').value = ''; renderPicker(); openOv('#picker'); setTimeout(() => { if (!$('#picker').contains(document.activeElement)) $('#pk-q').focus(); }, 50); };
 $('#pk-q').addEventListener('input', renderPicker);
 $('#pk-list').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) addToNota(bm()[b.dataset.pick]); });
 $('#pk-new').onclick = () => { const q = $('#pk-q').value.trim(); closeOv('#picker'); openBarangForm(null, b => addToNota(b), q); };
@@ -1232,7 +1404,7 @@ function openBarangForm(b, after, presetNama) {
   $('#bf-kode').value = b ? b.kode : ''; $('#bf-cat').value = b ? b.catatan : '';
   bfCtx.auto = !b || (b.hargaPcs === null) || C.suggestHargaPcs(b.hargaDus, b.isi).value === b.hargaPcs;
   $('#bf-del').hidden = !b; $('#bf-err').textContent = '';
-  bfHint(); openOv('#bform'); if (!b) setTimeout(() => $('#bf-nama').focus(), 50);
+  bfHint(); openOv('#bform'); if (!b) setTimeout(() => { if (!$('#bform').contains(document.activeElement)) $('#bf-nama').focus(); }, 50);
 }
 function bfVals() { return { hd: C.parseRp($('#bf-hd').value), isi: C.parseRp($('#bf-isi').value), hp: C.parseRp($('#bf-hp').value) }; }
 function bfHint() {
@@ -1273,10 +1445,10 @@ $('#bf-del').onclick = async () => {
 let ofCtx = null;
 function openOutletForm(o, after) {
   ofCtx = { id: o ? o.id : null, after };
-  $('#of-t').textContent = o ? 'Edit outlet' : 'Outlet baru';
+  $('#of-t').textContent = o ? 'Ubah nama outlet' : 'Outlet baru';
   $('#of-nama').value = o ? o.nama : ''; $('#of-kode').value = o ? o.kode : ''; $('#of-cat').value = o ? o.catatan : '';
   $('#of-del').hidden = !o; $('#of-err').textContent = '';
-  openOv('#oform'); if (!o) setTimeout(() => $('#of-nama').focus(), 50);
+  openOv('#oform'); if (!o) setTimeout(() => { if (!$('#oform').contains(document.activeElement)) $('#of-nama').focus(); }, 50);
 }
 $('#of').addEventListener('submit', e => {
   e.preventDefault();
@@ -1289,42 +1461,68 @@ $('#of').addEventListener('submit', e => {
   if (!persist()) { toast('Gagal menyimpan ke HP'); return; }
   closeOv('#oform'); toast('Outlet disimpan');
   const after = ofCtx.after; ofCtx = null;
-  if (after) after(old || rec); else renderMaster();
+  if (after) after(old || rec); else route();
 });
 $('#of-del').onclick = async () => {
   const o = S.outlet.find(x => x.id === ofCtx.id); if (!o) return;
   const n = S.nota.filter(x => x.outletId === o.id).length;
   if (!(await ask(`Hapus outlet ${o.nama}?` + (n ? ` ${n} nota tetap tersimpan dan tampil di rekap sebagai "${o.nama} (sudah dihapus)".` : ''), 'Hapus outlet'))) return;
   S.nota.forEach(x => { if (x.outletId === o.id && !x.outletNama) x.outletNama = o.nama; });
-  S.outlet = S.outlet.filter(x => x.id !== o.id); persist(); closeOv('#oform'); renderMaster(); toast('Outlet dihapus');
+  S.outlet = S.outlet.filter(x => x.id !== o.id); persist(); closeOv('#oform'); route(); toast('Outlet dihapus');
 };
 
-/* =============== MASTER DATA =============== */
-let mTab = 'barang';
+/* =============== MASTER BARANG =============== */
 function renderMaster() {
-  $('#m-cb').textContent = '(' + S.barang.length + ')'; $('#m-co').textContent = '(' + S.outlet.length + ')';
-  document.querySelectorAll('#m-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mTab)));
+  $('#m-cb').textContent = '(' + S.barang.length + ')';
   const q = $('#m-q').value.trim().toLowerCase();
-  $('#m-q').placeholder = mTab === 'barang' ? 'Cari barang…' : 'Cari outlet…';
-  if (mTab === 'barang') {
-    const l = S.barang.filter(b => !q || b.nama.toLowerCase().includes(q) || (b.kode || '').toLowerCase().includes(q)).sort(sortNama);
-    $('#m-list').innerHTML = l.length ? l.map(b => `<button class="mrow" type="button" data-eb="${esc(b.id)}"><b>${esc(b.nama)}</b>${demoTag(b)}<small>${b.hargaDus === null ? 'Harga dus ' + C.MISSING : rp(b.hargaDus) + '/dus'} · isi ${b.isi ?? '?'} pcs · ${b.hargaPcs === null ? 'Harga pcs ' + C.MISSING : rp(b.hargaPcs) + '/pcs'}</small>${b.kode || b.catatan ? `<small>${esc([b.kode, b.catatan].filter(Boolean).join(' · '))}</small>` : ''}</button>`).join('')
-      : `<div class="empty">${S.barang.length ? 'Tidak ditemukan.' : 'Belum ada barang. Tekan + Baru. Data barang cukup dimasukkan sekali.'}</div>`;
-  } else {
-    const cnt = {}; S.nota.forEach(n => { if (n.outletId) cnt[n.outletId] = (cnt[n.outletId] || 0) + 1; });
-    const l = S.outlet.filter(o => !q || o.nama.toLowerCase().includes(q) || (o.kode || '').toLowerCase().includes(q)).sort(sortNama);
-    $('#m-list').innerHTML = (S.outlet.length ? `<div class="msg mut">${S.outlet.length} outlet terdaftar${S.outlet.length < 23 ? ' (target daftar: 23 outlet sesuai rute)' : ''}.</div>` : '') +
-      (l.length ? l.map(o => `<button class="mrow" type="button" data-eo="${esc(o.id)}"><b>${esc(o.nama)}</b>${demoTag(o)}<small>${cnt[o.id] || 0} nota tersimpan${o.kode ? ' · ' + esc(o.kode) : ''}${o.catatan ? ' · ' + esc(o.catatan) : ''}</small></button>`).join('')
-        : `<div class="empty">${S.outlet.length ? 'Tidak ditemukan.' : 'Belum ada outlet. Tekan + Baru dan masukkan outlet sesuai rute Anda.'}</div>`);
-  }
+  $('#m-q').placeholder = 'Cari barang…';
+  const l = S.barang.filter(b => !q || b.nama.toLowerCase().includes(q) || (b.kode || '').toLowerCase().includes(q)).sort(sortNama);
+  $('#m-list').innerHTML = l.length ? l.map(b => `<button class="mrow" type="button" data-eb="${esc(b.id)}"><b>${esc(b.nama)}</b>${demoTag(b)}<small>${b.hargaDus === null ? 'Harga dus ' + C.MISSING : rp(b.hargaDus) + '/dus'} · isi ${b.isi ?? '?'} pcs · ${b.hargaPcs === null ? 'Harga pcs ' + C.MISSING : rp(b.hargaPcs) + '/pcs'}</small>${b.kode || b.catatan ? `<small>${esc([b.kode, b.catatan].filter(Boolean).join(' · '))}</small>` : ''}</button>`).join('')
+    : `<div class="empty">${S.barang.length ? 'Tidak ditemukan.' : 'Belum ada barang. Tekan + Baru. Data barang cukup dimasukkan sekali.'}</div>`;
 }
-$('#m-seg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { mTab = b.dataset.m; $('#m-q').value = ''; renderMaster(); } });
 $('#m-q').addEventListener('input', renderMaster);
-$('#m-new').onclick = () => mTab === 'barang' ? openBarangForm(null) : openOutletForm(null);
-$('#m-list').addEventListener('click', e => {
-  const b = e.target.closest('[data-eb]'), o = e.target.closest('[data-eo]');
-  if (b) openBarangForm(bm()[b.dataset.eb]); else if (o) openOutletForm(om()[o.dataset.eo]);
+$('#m-new').onclick = () => openBarangForm(null);
+$('#m-list').addEventListener('click', e => { const b = e.target.closest('[data-eb]'); if (b) openBarangForm(bm()[b.dataset.eb]); });
+
+/* =============== OUTLET & STATUS PEMERIKSAAN =============== */
+let oTgl = today(), oFilter = 'semua';
+function renderOutlet() {
+  $('#o-tgl').value = oTgl;
+  const r = C.cekRingkasan(S.cek, S.outlet, oTgl);
+  $('#o-total').textContent = r.total; $('#o-sudah').textContent = r.sudah; $('#o-belum').textContent = r.belum;
+  $('#o-prog').style.width = r.total ? (r.sudah / r.total * 100) + '%' : '0';
+  document.querySelectorAll('#o-filter button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === oFilter)));
+  $('#o-default').hidden = S.outlet.length > 0;
+  const day = { from: oTgl, to: oTgl };
+  const g = C.mapBy(C.rekap(S.nota, S.outlet, day).outlet, 'key'), tj = C.mapBy(C.targetJenis(S.nota, S.outlet, day).outlet, 'key');
+  const list = S.outlet.slice().sort(sortNama).filter(o => oFilter === 'semua' || (oFilter === 'sudah') === isCek(oTgl, o.id));
+  $('#o-list').innerHTML = list.map(o => {
+    const ck = S.cek[oTgl] && S.cek[oTgl][o.id], x = g[o.id] || {}, t = tj[o.id] || {};
+    const info = x.jumlahNota ? `${x.jumlahNota} nota · ${rp(x.total)}${x.kreditNota ? ' · ' + x.kreditNota + ' kredit' : ''}` : 'Belum ada nota';
+    return `<div class="ocard${ck ? ' on' : ''}" data-ocard="${esc(o.id)}"><div class="oc-h"><div><b>${esc(o.nama)}</b>${demoTag(o)}<small>${esc(info)} · ${jenisBadge(t.jenis || 0)}</small></div>
+      <button class="ckbtn${ck ? ' on' : ''}" type="button" data-ck="${esc(o.id)}" aria-pressed="${!!ck}">${ck ? '✓ Sudah dicek' : 'Belum dicek'}</button></div>
+      <div class="oc-f">${ck ? `<span>Dicek ${esc(new Date(ck.waktu).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }))}</span><button class="lnk" type="button" data-uncek="${esc(o.id)}">Batalkan</button>` : ''}<button class="lnk" type="button" data-oren="${esc(o.id)}">Ubah nama</button><button class="lnk" type="button" data-onota="${esc(o.id)}">Input nota</button></div></div>`;
+  }).join('') || `<div class="empty">${S.outlet.length ? 'Tidak ada outlet dengan status ini.' : 'Belum ada outlet.'}</div>`;
+}
+$('#o-tgl').addEventListener('change', e => { if (e.target.value) { oTgl = e.target.value; renderOutlet(); } });
+$('#o-today').onclick = () => { oTgl = today(); renderOutlet(); };
+$('#o-filter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { oFilter = b.dataset.f; renderOutlet(); } });
+$('#o-list').addEventListener('click', async e => {
+  const c = e.target.closest('[data-ck]'), u = e.target.closest('[data-uncek]'), r = e.target.closest('[data-oren]'), n = e.target.closest('[data-onota]');
+  if (c) {
+    if (isCek(oTgl, c.dataset.ck)) { toast('Sudah dicek. Tekan "Batalkan" bila salah tekan.'); return; }
+    setCek(oTgl, c.dataset.ck, true); renderOutlet(); toast('Ditandai sudah dicek');
+  } else if (u) { setCek(oTgl, u.dataset.uncek, false); renderOutlet(); toast('Status pemeriksaan dibatalkan'); }
+  else if (r) openOutletForm(om()[r.dataset.oren]);
+  else if (n) {
+    const id = n.dataset.onota, d = D();
+    if (d.items.length && d.outletId && d.outletId !== id && !(await ask(`Nota yang sedang diisi (${outletLabel(d.outletId)}) akan dipindah ke ${om()[id].nama}. Lanjutkan?`, 'Pindahkan', false))) return;
+    d.outletId = id; if (!d.items.length && !d.id) d.tanggal = oTgl;
+    persist(); location.hash = 'nota';
+  }
 });
+$('#o-add').onclick = () => openOutletForm(null);
+$('#o-default').onclick = () => { if (S.outlet.length) return; S.outlet = C.defaultOutlets(); persist(); renderOutlet(); toast('23 outlet default dibuat'); };
 
 /* =============== REKAP =============== */
 let rk = { p: 'today', from: today(), to: today(), view: 'outlet', outlet: null };
@@ -1359,17 +1557,22 @@ function notaList(ids) {
   return '<div class="olist">' + list.map(n => {
     const c = C.calcNota(n);
     const on = !n.outletId ? C.NONE_NAME : o[n.outletId] ? o[n.outletId].nama : (n.outletNama || 'Outlet') + ' (dihapus)';
-    return `<button class="orow" type="button" data-nota="${esc(n.id)}"><span><b>${esc(on)}</b>${demoTag(n)}<br><small>${fmtTgl(n.tanggal)}${n.noNota ? ' · No. ' + esc(n.noNota) : ''} · ${n.items.length} barang</small></span><span class="r n">${c.total === null ? C.MISSING : esc(rp(c.total))}<br><small>selisih ${selHTML(c.selisih)}</small></span></button>`;
+    return `<button class="orow" type="button" data-nota="${esc(n.id)}"><span><b>${esc(on)}</b>${demoTag(n)}${c.kredit ? ' <span class="b miss">KREDIT</span>' : ''}<br><small>${fmtTgl(n.tanggal)}${n.noNota ? ' · No. ' + esc(n.noNota) : ''} · ${n.items.length} barang</small></span><span class="r n">${c.total === null ? C.MISSING : esc(rp(c.total))}<br><small>${c.kredit ? 'sisa tagihan ' + esc(rp(c.sisaTagihan)) : 'selisih ' + selHTML(c.selisih)}</small></span></button>`;
   }).join('') + '</div>';
 }
 function sumTiles(t, extra) {
   return `<div class="tiles">
-    <div class="tile main"><span>Total penjualan · ${esc(periodLabel())}</span><b class="n">${esc(rp(t.total))}</b>${t.notaHargaKurang ? `<div class="msg warn">${t.notaHargaKurang} nota harga belum lengkap, tidak dijumlahkan</div>` : ''}</div>
-    <div class="tile"><span>Uang diterima</span><b class="n">${esc(rp(t.uang))}</b></div>
-    <div class="tile"><span>Selisih</span><b class="n">${selHTML(t.selisih)}</b></div>
+    <div class="tile main"><span>Total penjualan (tunai + kredit) · ${esc(periodLabel())}</span><b class="n">${esc(rp(t.total))}</b>${t.notaHargaKurang ? `<div class="msg warn">${t.notaHargaKurang} nota harga belum lengkap, tidak dijumlahkan</div>` : ''}</div>
     <div class="tile"><span>Jumlah nota</span><b class="n">${t.jumlahNota}</b></div>
     <div class="tile"><span>Barang terjual</span><b class="n">${t.dus} dus ${t.pcs} pcs</b></div>
-    ${extra || ''}</div>${t.uangKosong ? `<div class="msg warn">${t.uangKosong} nota belum ada data uang diterima (data lama).</div>` : ''}`;
+    ${extra || ''}</div>
+    <div class="card paybox" data-pay="tunai"><div class="rowv"><b>Tunai · ${t.tunaiNota} nota</b><b class="n">${esc(rp(t.tunaiTotal))}</b></div><div class="rowv"><span>Uang tunai diterima</span><b class="n">${esc(rp(t.uang))}</b></div><div class="rowv"><span>Selisih tunai</span><b class="n">${selHTML(t.selisih)}</b></div></div>
+    ${t.kreditNota ? `<div class="card paybox kredit" data-pay="kredit"><div class="rowv"><b>Kredit · ${t.kreditNota} nota</b><b class="n">${esc(rp(t.kreditTotal))}</b></div><div class="rowv"><span>Sudah dibayar</span><b class="n">${esc(rp(t.kreditDibayar))}</b></div><div class="rowv"><span>Sisa tagihan</span><b class="n">${esc(rp(t.kreditSisa))}</b></div><div class="msg mut">Kredit tidak termasuk uang tunai diterima.</div></div>` : '<div class="msg mut" style="margin:6px 0">Tidak ada transaksi kredit.</div>'}
+    ${t.uangKosong ? `<div class="msg warn">${t.uangKosong} nota belum ada data uang diterima (data lama).</div>` : ''}`;
+}
+function hariTable(h) {
+  if (!h || h.length < 2) return '';
+  return `<div class="sec-h"><h2 style="font-size:17px">Rekap harian</h2></div><div class="scroll"><table><thead><tr><th>Tanggal</th><th class="num">Nota</th><th class="num">Penjualan</th><th class="num">Tunai diterima</th><th class="num">Kredit</th></tr></thead><tbody>${h.map(x => `<tr><td>${fmtTgl(x.tanggal)}</td><td class="num">${x.jumlahNota}</td><td class="num">${esc(rp(x.total))}</td><td class="num">${esc(rp(x.uang))}</td><td class="num">${x.kreditNota ? esc(rp(x.kreditTotal)) : '–'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function targetBlock(tr) {
   if (!tr) return '';
@@ -1437,6 +1640,7 @@ function renderRekap() {
     </div>
     ${s.multiHari ? `<div class="msg mut">Periode lebih dari 1 hari: target ${MIN_JENIS} jenis dinilai per hari. Outlet "memenuhi" bila semua hari transaksinya memenuhi.</div>` : `<div class="msg mut">Target: minimal ${MIN_JENIS} jenis barang berbeda per outlet per hari.</div>`}
     ${sumTiles(R.total)}
+    ${hariTable(R.hari)}
     ${cekHTML}
     <div class="seg" id="rk-seg" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-v="outlet" aria-pressed="${rk.view === 'outlet'}">Per outlet</button><button type="button" data-v="barang" aria-pressed="${rk.view === 'barang'}">Per barang</button><button type="button" data-v="nota" aria-pressed="${rk.view === 'nota'}">Nota (${R.total.jumlahNota})</button><button type="button" data-v="alokasi" aria-pressed="false">Alokasi</button></div>
     ${body}
@@ -1460,19 +1664,23 @@ function openNota(id) {
   const c = C.calcNota(n), o = om()[n.outletId];
   const on = !n.outletId ? C.NONE_NAME : o ? o.nama : (n.outletNama || 'Outlet') + ' (sudah dihapus)';
   $('#nd-t').textContent = 'Nota ' + (n.noNota || '') + ' · ' + fmtTgl(n.tanggal);
-  $('#nd-body').innerHTML = `<div><b style="font-size:18px">${esc(on)}</b>${demoTag(n)}</div>
-    <div class="scroll"><table><thead><tr><th>Barang</th><th class="num">Dus</th><th class="num">Pcs</th><th class="num">Subtotal</th></tr></thead><tbody>${c.lines.map(l =>
-      `<tr><td>${esc(l.nama)}<br><small style="color:var(--mut)">${l.dus ? esc(rp(l.hargaDus)) + '/dus' : ''}${l.dus && l.pcs ? ' · ' : ''}${l.pcs ? esc(rp(l.hargaPcs)) + '/pcs' : ''}</small></td><td class="num">${l.dus}</td><td class="num">${l.pcs}</td><td class="num">${l.subtotal === null ? C.MISSING : esc(rp(l.subtotal))}</td></tr>`).join('')}</tbody></table></div>
+  const diubah = i => { const it = n.items[i]; return (it.hargaAsliDus != null && it.hargaDus !== it.hargaAsliDus) || (it.hargaAsliPcs != null && it.hargaPcs !== it.hargaAsliPcs); };
+  $('#nd-body').innerHTML = `<div><b style="font-size:18px">${esc(on)}</b>${demoTag(n)} ${c.kredit ? '<span class="b miss">KREDIT</span>' : '<span class="b ok">TUNAI</span>'}</div>
+    <div class="scroll"><table><thead><tr><th>Barang</th><th class="num">Dus</th><th class="num">Pcs</th><th class="num">Subtotal</th></tr></thead><tbody>${c.lines.map((l, i) =>
+      `<tr><td>${esc(l.nama)}<br><small style="color:var(--mut)">${l.dus ? esc(rp(l.hargaDus)) + '/dus' : ''}${l.dus && l.pcs ? ' · ' : ''}${l.pcs ? esc(rp(l.hargaPcs)) + '/pcs' : ''}${l.isi ? ' · isi ' + l.isi : ''}</small>${diubah(i) ? ' <span class="b warn">harga diubah</span>' : ''}</td><td class="num">${l.dus}</td><td class="num">${l.pcs}</td><td class="num">${l.subtotal === null ? C.MISSING : esc(rp(l.subtotal))}</td></tr>`).join('')}</tbody></table></div>
     <div class="rowv"><span>Total nota</span><b class="n">${c.total === null ? C.MISSING : esc(rp(c.total))}</b></div>
-    <div class="rowv"><span>Uang diterima</span><b class="n">${c.uang === null ? '—' : esc(rp(c.uang))}</b></div>
-    <div class="rowv"><span>Selisih</span><b class="n">${selHTML(c.selisih)}${esc(selWord(c.selisih))}</b></div>
+    ${c.kredit ? `<div class="rowv"><span>Nilai pembayaran (kredit)</span><b class="n">${c.uang === null ? '—' : esc(rp(c.uang))}</b></div>
+    <div class="rowv"><span>Sisa tagihan</span><b class="n">${c.sisaTagihan === null ? '—' : esc(rp(c.sisaTagihan))}</b></div>`
+    : `<div class="rowv"><span>Uang tunai diterima</span><b class="n">${c.uang === null ? '—' : esc(rp(c.uang))}</b></div>
+    <div class="rowv"><span>Selisih</span><b class="n">${selHTML(c.selisih)}${esc(selWord(c.selisih))}</b></div>`}
+    <div class="msg mut">ID nota: ${esc(n.id)}</div>
     <div class="msg mut">Harga & nama barang tersimpan saat nota dibuat; tidak berubah walau master barang diedit.${n.diubah ? ' Terakhir diubah ' + esc(new Date(n.diubah).toLocaleString('id-ID')) + '.' : ''}</div>`;
   openOv('#ndet');
 }
 $('#nd-edit').onclick = async () => {
   const n = S.nota.find(x => x.id === ndId); if (!n) return;
   if (D().items.length && D().id !== n.id && !(await ask('Ada isian nota yang belum disimpan di Input Nota. Ganti dengan nota ini?', 'Ganti', true))) return;
-  S.draft = { id: n.id, tanggal: n.tanggal, outletId: n.outletId || '', noNota: n.noNota, items: n.items.map(it => ({ ...it })), uang: n.uang };
+  S.draft = { id: n.id, tanggal: n.tanggal, outletId: n.outletId || '', noNota: n.noNota, items: n.items.map(it => ({ ...it })), uang: n.uang, bayar: n.bayar === 'kredit' ? 'kredit' : 'tunai' };
   persist(); closeOv('#ndet'); location.hash = 'nota';
 };
 $('#nd-del').onclick = async () => {
@@ -1509,26 +1717,32 @@ function exportCSV(kind, p) {
   const R = C.rekap(S.nota, S.outlet, p), TJ = C.targetJenis(S.nota, S.outlet, p), tk = C.mapBy(TJ.outlet.concat(TJ.lain), 'key');
   let head, rows;
   if (kind === 'outlet') {
-    head = ['Outlet', 'Kategori', 'Jumlah Nota', 'Total Penjualan', 'Uang Diterima', 'Selisih', 'Dus', 'Pcs', 'Jenis Barang Unik', 'Target Jenis', 'Status Target', 'Kekurangan Jenis', 'Barang Terjual'];
+    const satuHari = p.from && p.from === p.to;
+    head = ['Outlet', 'Kategori', 'Jumlah Nota', 'Total Penjualan', 'Uang Tunai Diterima', 'Selisih Tunai', 'Nota Kredit', 'Nilai Kredit', 'Kredit Dibayar', 'Sisa Tagihan', 'Dus', 'Pcs', 'Jenis Barang Unik', 'Target Jenis', 'Status Target', 'Kekurangan Jenis', 'Status Pemeriksaan', 'Barang Terjual'];
     rows = R.outlet.filter(g => g.jenis === 'outlet' || g.jumlahNota).map(g => {
       const t = tk[g.key] || {};
       const single = t.hariTransaksi === 1;
-      return [g.nama, g.jenis === 'none' ? 'Tidak ditentukan' : g.jenis === 'hapus' ? 'Outlet dihapus' : 'Outlet', g.jumlahNota, g.total, g.uang, g.selisih, g.dus, g.pcs,
+      return [g.nama, g.jenis === 'none' ? 'Tidak ditentukan' : g.jenis === 'hapus' ? 'Outlet dihapus' : 'Outlet', g.jumlahNota, g.total, g.uang, g.selisih, g.kreditNota, g.kreditTotal, g.kreditDibayar, g.kreditSisa, g.dus, g.pcs,
         g.jenis === 'outlet' ? (single || !g.jumlahNota ? t.jenis || 0 : t.hariMemenuhi + '/' + t.hariTransaksi + ' hari memenuhi') : (t.jenis ?? ''), g.jenis === 'outlet' ? MIN_JENIS : '',
-        g.jenis === 'outlet' ? t.status : 'Tidak dinilai', g.jenis === 'outlet' && single ? t.kurang : '', g.barang.map(b => b.nama).join(', ')];
+        g.jenis === 'outlet' ? t.status : 'Tidak dinilai', g.jenis === 'outlet' && single ? t.kurang : '',
+        g.jenis === 'outlet' && satuHari ? (isCek(p.from, g.key) ? 'Sudah dicek' : 'Belum dicek') : '', g.barang.map(b => b.nama).join(', ')];
     });
-    rows.push([], ['TOTAL', '', R.total.jumlahNota, R.total.total, R.total.uang, R.total.selisih, R.total.dus, R.total.pcs], ['Outlet terdaftar', TJ.summary.terdaftar], ['Memenuhi target', TJ.summary.memenuhi], ['Belum memenuhi', TJ.summary.belumMemenuhi], ['Belum ada transaksi', TJ.summary.belumAdaTransaksi]);
+    rows.push([], ['TOTAL', '', R.total.jumlahNota, R.total.total, R.total.uang, R.total.selisih, R.total.kreditNota, R.total.kreditTotal, R.total.kreditDibayar, R.total.kreditSisa, R.total.dus, R.total.pcs], ['Outlet terdaftar', TJ.summary.terdaftar], ['Memenuhi target', TJ.summary.memenuhi], ['Belum memenuhi', TJ.summary.belumMemenuhi], ['Belum ada transaksi', TJ.summary.belumAdaTransaksi]);
   } else if (kind === 'barang') {
     head = ['Barang', 'Dus', 'Pcs', 'Total Pcs', 'Penjualan'];
     rows = R.barang.map(b => [b.nama, b.dus, b.pcs, b.totalPcsLengkap ? b.totalPcs : '', b.nilai]);
     rows.push([], ['TOTAL', R.total.dus, R.total.pcs, '', R.total.total]);
   } else {
     // nilai tingkat nota hanya di baris pertama tiap nota agar tidak terjumlah dobel di Excel
-    head = ['Tanggal', 'No Nota', 'Outlet', 'Barang', 'Kode', 'Isi Dus', 'Dus', 'Pcs', 'Harga Dus', 'Harga Pcs', 'Subtotal', 'Total Nota', 'Uang Diterima', 'Selisih', 'DEMO'];
+    head = ['Tanggal', 'ID Nota', 'No Nota', 'Outlet', 'Jenis Bayar', 'Barang', 'Kode', 'Isi Dus', 'Dus', 'Pcs', 'Harga Dus', 'Harga Pcs', 'Harga Diubah', 'Subtotal', 'Total Nota', 'Uang Tunai Diterima', 'Selisih Tunai', 'Kredit Dibayar', 'Sisa Tagihan', 'DEMO'];
     rows = []; const o = om();
     R.notas.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal)).forEach(n => {
       const c = C.calcNota(n), on = !n.outletId ? C.NONE_NAME : o[n.outletId] ? o[n.outletId].nama : (n.outletNama || 'Outlet') + ' (dihapus)';
-      n.items.forEach((it, i) => { const l = c.lines[i]; rows.push([n.tanggal, n.noNota, on, l.nama, it.kode || '', l.isi, l.dus, l.pcs, l.hargaDus, l.hargaPcs, l.subtotal, i ? '' : c.total, i ? '' : c.uang, i ? '' : c.selisih, n.demo ? 'DEMO' : '']); });
+      n.items.forEach((it, i) => {
+        const l = c.lines[i], ub = (it.hargaAsliDus != null && it.hargaDus !== it.hargaAsliDus) || (it.hargaAsliPcs != null && it.hargaPcs !== it.hargaAsliPcs);
+        rows.push([n.tanggal, n.id, n.noNota, on, c.kredit ? 'KREDIT' : 'TUNAI', l.nama, it.kode || '', l.isi, l.dus, l.pcs, l.hargaDus, l.hargaPcs, ub ? 'Ya' : '', l.subtotal,
+          i ? '' : c.total, i ? '' : c.uangTunai, i ? '' : c.selisih, i ? '' : c.dibayar, i ? '' : c.sisaTagihan, n.demo ? 'DEMO' : '']);
+      });
     });
   }
   saveFile(`SCA_rekap_${kind}_${fnamePeriod(p)}.csv`, C.toCSV(head, rows, ';'), 'text/csv');
@@ -1576,7 +1790,7 @@ $('#bk-import').addEventListener('change', e => {
 $('#wipe').onclick = async () => {
   if (!(await ask('Hapus SEMUA data V2 (barang, outlet, nota)? Sebaiknya export backup dulu. Data V1 lama (jika ada) tidak ikut terhapus.', 'Hapus semua'))) return;
   lsSet(KPRE, JSON.stringify(S));
-  S = C.emptyState(); S.draft = newDraft(); persist(); route(); toast('Semua data V2 dihapus');
+  S = C.emptyState(); S.outlet = C.defaultOutlets(); S.draft = newDraft(); persist(); route(); toast('Semua data dihapus. 23 outlet default dibuat ulang.');
 };
 
 /* ---------- DEMO (fiktif, berlabel) ---------- */
@@ -1585,7 +1799,7 @@ $('#dm-load').onclick = async () => {
   if (!(await ask('Muat data DEMO? Semua data contoh berlabel DEMO dan bisa dihapus sekaligus.', 'Muat DEMO', false))) return;
   const names = ['Sagu', 'Terigu', 'GRS Rendang', 'Minyak', 'Gula', 'Beras', 'Kecap', 'Garam', 'Tepung', 'Susu'];
   const B = names.map((n, i) => { const isi = [24, 20, 24, 12, 20, 10, 24, 40, 20, 48][i], hp = [3000, 9000, 10000, 18000, 15000, 14000, 6000, 2000, 8000, 5000][i]; return { id: 'demo-b' + i, nama: 'DEMO ' + n, kode: '', isi, hargaDus: hp * isi, hargaPcs: hp, catatan: 'Harga fiktif', demo: true }; });
-  const O = Array.from({ length: 23 }, (_, i) => ({ id: 'demo-o' + (i + 1), nama: 'DEMO Toko ' + pad(i + 1), kode: '', catatan: '', demo: true }));
+  const O = Array.from({ length: 3 }, (_, i) => ({ id: 'demo-o' + (i + 1), nama: 'DEMO Toko ' + pad(i + 1), kode: '', catatan: '', demo: true }));
   S.barang.push(...B); S.outlet.push(...O);
   const t = today(), now = new Date().toISOString();
   const mk = (id, oi, items) => { const n = { id, tanggal: t, outletId: oi === null ? null : O[oi].id, outletNama: oi === null ? '' : O[oi].nama, noNota: id.toUpperCase().replace('DEMO-', 'D-'), items: items.map(([bi, dus, pcs]) => ({ ...snapOf(B[bi]), dus, pcs })), uang: 0, dibuat: now, diubah: '', demo: true, legacy: null }; n.uang = C.calcNota(n).total; return n; };
@@ -1612,7 +1826,7 @@ const aloGet = () => (S.alokasi || []).find(a => a.id === alo.id);
 const qtyTxt = (d, p) => `${d} dus ${p} pcs`;
 const qShort = (d, p) => (d || p) ? [d ? d + ' dus' : '', p ? p + ' pcs' : ''].filter(Boolean).join(' ') : '–';
 const stBadge = st => st === 'dikonfirmasi' ? '<span class="b ok">DIKONFIRMASI</span>' : st === 'dibatalkan' ? '<span class="b bad">DIBATALKAN</span>' : '<span class="b warn">DRAFT</span>';
-const scopeTxt = s => s === 'all' ? 'semua nota' : 'nota tanpa outlet';
+const scopeTxt = s => s === 'all' ? 'semua nota tunai' : 'nota tunai tanpa outlet';
 function audit(a, aksi, detail) { (a.audit = a.audit || []).push({ waktu: new Date().toISOString(), aksi, detail: Array.isArray(detail) ? detail : [detail || ''] }); }
 function aloOutlets(a) {
   const list = S.outlet.slice().sort(sortNama).map(o => ({ id: o.id, nama: o.nama, ada: true }));
@@ -1709,7 +1923,7 @@ $('#rk-main').addEventListener('click', async e => {
 
 function openAloForm() {
   $('#af-tgl').value = rk.from && rk.from === rk.to ? rk.from : today();
-  $('#af-scope').value = 'none'; aloPreview(); openOv('#aform');
+  $('#af-scope').value = 'all'; aloPreview(); openOv('#aform');
 }
 function aloPreview() {
   const s = C.buildSumber(S.nota, $('#af-tgl').value, $('#af-scope').value);
@@ -1838,13 +2052,14 @@ function renderBanner() {
 }
 
 /* ---------- navigasi ---------- */
-const VIEWS = ['nota', 'rekap', 'master', 'backup'];
+const VIEWS = ['nota', 'rekap', 'outlet', 'barang', 'backup'];
 function route() {
-  const h = location.hash.slice(1), cur = VIEWS.includes(h) ? h : 'nota';
+  let h = location.hash.slice(1); if (h === 'master') h = 'barang';
+  const cur = VIEWS.includes(h) ? h : 'nota';
   VIEWS.forEach(v => { $('#v-' + v).hidden = v !== cur; document.querySelector(`[data-go="${v}"]`).setAttribute('aria-current', v === cur ? 'page' : 'false'); });
   $('#sbar').hidden = cur !== 'nota'; document.body.classList.toggle('has-bar', cur === 'nota');
   document.querySelectorAll('.ov').forEach(o => { o.hidden = true; });
-  ({ nota: renderNota, rekap: renderRekap, master: renderMaster, backup: renderBackup })[cur]();
+  ({ nota: renderNota, rekap: renderRekap, outlet: renderOutlet, barang: renderMaster, backup: renderBackup })[cur]();
   renderBanner();
 }
 addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
@@ -1874,6 +2089,8 @@ if (navigator.storage && navigator.storage.persist) {
 if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]') && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
+// 23 outlet default (Outlet A–W) hanya bila belum ada outlet sama sekali; outlet yang sudah ada tidak ditimpa.
+if (!S.outlet.length && !boot.error) { S.outlet = C.defaultOutlets(); if (boot.storage) persist(); }
 paintSave();
 setPeriod('today');
 route();
