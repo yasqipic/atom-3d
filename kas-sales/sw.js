@@ -1,7 +1,7 @@
 // Service worker Salesman Cash Assistant: aplikasi tetap terbuka tanpa internet.
 // Strategi: tampilkan dari cache dulu (cepat di lapangan), lalu ambil versi baru di belakang layar.
 // Pembaruan aktif saat aplikasi dibuka berikutnya. Data pengguna (localStorage) tidak disentuh.
-const CACHE = 'sca-app-252db58b3f';
+const CACHE = 'sca-app-a2a288cfff';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

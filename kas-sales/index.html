@@ -326,6 +326,52 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     <button class="btn pri" type="button" id="cb-copy">Salin</button>
   </div>
 </div>
+<!-- ===== Modul alokasi internal ===== -->
+<style>
+.alabel{background:var(--missbg);color:var(--miss);border-left:4px solid var(--miss);border-radius:0 12px 12px 0;padding:10px 12px;font-size:14.5px;margin:8px 0}
+.chkl{display:grid;gap:4px;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px}
+.chkl label{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 6px;font-size:15.5px}
+.chkl input,.ack input{width:22px;height:22px;min-height:22px;accent-color:var(--g)}
+.ack{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:600}
+</style>
+<div class="ov" id="aform" hidden role="dialog" aria-modal="true" aria-labelledby="af-t">
+  <div class="sh">
+    <div class="sh-h"><h2 id="af-t">Alokasi internal baru</h2><button class="btn sm" type="button" data-close>Batal</button></div>
+    <div class="alabel" style="margin:0">Membuat pembagian internal dari penjualan asli. Nota asli tidak diubah.</div>
+    <div class="grid2">
+      <label class="f"><span>Tanggal penjualan</span><input type="date" id="af-tgl"></label>
+      <label class="f"><span>Sumber</span><select id="af-scope"><option value="none">Nota tanpa outlet</option><option value="all">Semua nota tanggal itu</option></select></label>
+    </div>
+    <div id="af-prev" class="card"></div>
+    <button class="btn pri wide" type="button" id="af-ok">Buat alokasi (draft)</button>
+  </div>
+</div>
+<div class="ov" id="aedit" hidden role="dialog" aria-modal="true" aria-labelledby="ae-t">
+  <div class="sh">
+    <div class="sh-h"><h2 id="ae-t">Outlet</h2><button class="btn sm" type="button" data-close>Batal</button></div>
+    <div class="alabel" style="margin:0">Alokasi internal — bukan transaksi outlet.</div>
+    <div id="ae-list" style="display:grid;gap:10px"></div>
+    <div class="msg bad" id="ae-err"></div>
+    <button class="btn pri wide" type="button" id="ae-save">Simpan alokasi outlet ini</button>
+  </div>
+</div>
+<div class="ov" id="abagi" hidden role="dialog" aria-modal="true" aria-labelledby="ab-t">
+  <div class="sh">
+    <div class="sh-h"><h2 id="ab-t">Bagi rata sisa</h2><button class="btn sm" type="button" data-close>Batal</button></div>
+    <p class="hint" style="margin:0">Sisa setiap barang dibagi sama rata ke outlet yang dicentang (dus dan pcs terpisah, bilangan bulat; kelebihan pembagian diberikan bergiliran). Hasilnya tetap DRAFT, bisa diedit per outlet, dan harus dikonfirmasi.</p>
+    <div class="grid2"><button class="btn sm" type="button" id="ab-all">Centang semua</button><button class="btn sm" type="button" id="ab-none">Kosongkan</button></div>
+    <div class="chkl" id="ab-list"></div>
+    <button class="btn pri wide" type="button" id="ab-ok">Terapkan ke draft</button>
+  </div>
+</div>
+<div class="ov" id="akonf" hidden role="dialog" aria-modal="true" aria-labelledby="ak-t">
+  <div class="sh">
+    <div class="sh-h"><h2 id="ak-t">Konfirmasi hasil alokasi</h2><button class="btn sm" type="button" data-close>Batal</button></div>
+    <div id="ak-body"></div>
+    <label class="ack"><input type="checkbox" id="ak-ck"> <span>Saya paham hasil ini adalah <u>alokasi internal</u>, bukan transaksi outlet dan bukan bukti pembelian outlet.</span></label>
+    <button class="btn pri wide" type="button" id="ak-ok" disabled>Konfirmasi &amp; kunci</button>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -648,9 +694,164 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     return { summary: s, outlet: rows, lain: lain };
   }
 
+  /* ---------------- alokasi internal (modul tambahan) ---------------- */
+  // Membagi penjualan asli ke outlet sebagai PERHITUNGAN INTERNAL.
+  // - Sumber = salinan (snapshot) dari nota asli; nota asli tidak pernah diubah.
+  // - Hasil disimpan terpisah (state.alokasi), tidak ikut rekap & status target outlet.
+  // - Setiap hasil berlabel ALOKASI INTERNAL dan bukan bukti transaksi outlet.
+  var LABEL_ALOKASI = 'ALOKASI INTERNAL - bukan transaksi outlet';
+
+  function itemPriceKey(barangId, nama, hd, hp) {
+    return (barangId ? 'id:' + barangId : 'nm:' + String(nama || '').trim().toLowerCase()) + '|' + (hd == null ? '' : hd) + '|' + (hp == null ? '' : hp);
+  }
+  function nilaiQty(it, dus, pcs) {
+    if (dus > 0 && it.hargaDus == null) return null;
+    if (pcs > 0 && it.hargaPcs == null) return null;
+    return (dus > 0 ? dus * it.hargaDus : 0) + (pcs > 0 ? pcs * it.hargaPcs : 0);
+  }
+  // scope: 'none' = hanya nota tanpa outlet; 'all' = semua nota tanggal itu
+  function buildSumber(notas, tanggal, scope) {
+    var list = (notas || []).filter(function (n) { return n.tanggal === tanggal && (scope === 'all' || !n.outletId); });
+    var M = {}, order = [];
+    list.forEach(function (n) {
+      var c = calcNota(n);
+      (n.items || []).forEach(function (it, i) {
+        var l = c.lines[i];
+        if (!l || l.status === 'ERROR') return;
+        var k = itemPriceKey(it.barangId, l.nama, l.hargaDus, l.hargaPcs);
+        if (!M[k]) { M[k] = { key: k, barangId: it.barangId || null, nama: l.nama, isi: l.isi, hargaDus: l.hargaDus, hargaPcs: l.hargaPcs, dus: 0, pcs: 0 }; order.push(k); }
+        M[k].dus += l.dus; M[k].pcs += l.pcs;
+      });
+    });
+    var items = order.map(function (k) { return M[k]; }).sort(function (a, b) { return a.nama.localeCompare(b.nama) || a.key.localeCompare(b.key); });
+    var nilai = 0;
+    items.forEach(function (it) { var v = nilaiQty(it, it.dus, it.pcs); nilai = (nilai === null || v === null) ? null : nilai + v; });
+    var s = { tanggal: tanggal, scope: scope, notaIds: list.map(function (n) { return n.id; }), noNota: list.map(function (n) { return n.noNota || ''; }), items: items, nilai: nilai };
+    s.sig = sumberSig(s);
+    return s;
+  }
+  function sumberSig(s) {
+    return s.items.map(function (i) { return i.key + ':' + i.dus + ':' + i.pcs; }).join('|') + '#' + s.notaIds.slice().sort().join(',');
+  }
+
+  function cleanQty(q) {
+    var d = q && q.dus, p = q && q.pcs;
+    return { dus: Number.isSafeInteger(d) && d > 0 ? d : 0, pcs: Number.isSafeInteger(p) && p > 0 ? p : 0, bad: !(d == null || (Number.isSafeInteger(d) && d >= 0)) || !(p == null || (Number.isSafeInteger(p) && p >= 0)) };
+  }
+
+  // Hitung sisa, total per outlet, dan cek konsistensi: sumber = teralokasi + sisa.
+  function calcAlokasi(a) {
+    var src = (a.sumber && a.sumber.items) || [];
+    var byKey = {}, al = {}, errors = [];
+    src.forEach(function (it) { byKey[it.key] = it; al[it.key] = { dus: 0, pcs: 0 }; });
+    var outlets = (a.baris || []).map(function (b) {
+      var o = { outletId: b.outletId, outletNama: b.outletNama, jenis: 0, dus: 0, pcs: 0, nilai: 0, nilaiLengkap: true, items: [] };
+      Object.keys(b.qty || {}).forEach(function (k) {
+        var q = cleanQty(b.qty[k]), it = byKey[k];
+        if (q.bad) { errors.push(b.outletNama + ': jumlah tidak valid'); return; }
+        if (!q.dus && !q.pcs) return;
+        if (!it) { errors.push(b.outletNama + ': barang tidak ada di sumber'); return; }
+        al[k].dus += q.dus; al[k].pcs += q.pcs;
+        var v = nilaiQty(it, q.dus, q.pcs);
+        o.items.push({ key: k, nama: it.nama, dus: q.dus, pcs: q.pcs, nilai: v });
+        o.jenis++; o.dus += q.dus; o.pcs += q.pcs;
+        if (v === null) o.nilaiLengkap = false; else o.nilai += v;
+      });
+      if (!o.nilaiLengkap) o.nilai = null;
+      return o;
+    });
+    var sisaDus = 0, sisaPcs = 0, lengkap = true, sumberNilai = 0, sisaNilai = 0;
+    var items = src.map(function (it) {
+      var x = al[it.key], sd = it.dus - x.dus, sp = it.pcs - x.pcs;
+      if (sd < 0) errors.push(it.nama + ': dus dialokasikan (' + x.dus + ') melebihi sumber (' + it.dus + ')');
+      if (sp < 0) errors.push(it.nama + ': pcs dialokasikan (' + x.pcs + ') melebihi sumber (' + it.pcs + ')');
+      sisaDus += Math.max(0, sd); sisaPcs += Math.max(0, sp);
+      var vs = nilaiQty(it, it.dus, it.pcs), vr = nilaiQty(it, Math.max(0, sd), Math.max(0, sp));
+      if (vs === null || vr === null) lengkap = false; else { sumberNilai += vs; sisaNilai += vr; }
+      return { key: it.key, nama: it.nama, isi: it.isi, hargaDus: it.hargaDus, hargaPcs: it.hargaPcs, sumberDus: it.dus, sumberPcs: it.pcs, alokDus: x.dus, alokPcs: x.pcs, sisaDus: sd, sisaPcs: sp };
+    });
+    var alokNilai = outlets.every(function (o) { return o.nilai !== null; }) ? sum(outlets, function (o) { return o.nilai; }) : null;
+    if (!lengkap) { sumberNilai = null; sisaNilai = null; }
+    var konsisten = !errors.length && (sumberNilai === null || alokNilai === null || sumberNilai === alokNilai + sisaNilai);
+    if (!konsisten && !errors.length) errors.push('Pemeriksaan ulang gagal: sumber ≠ teralokasi + sisa');
+    return {
+      items: items, outlets: outlets, errors: errors, konsisten: konsisten,
+      sumberNilai: sumberNilai, alokNilai: alokNilai, sisaNilai: sisaNilai, sisaDus: sisaDus, sisaPcs: sisaPcs,
+      selesai: !errors.length && sisaDus === 0 && sisaPcs === 0
+    };
+  }
+
+  function cloneBaris(baris) {
+    return (baris || []).map(function (b) {
+      var q = {}; Object.keys(b.qty || {}).forEach(function (k) { q[k] = { dus: b.qty[k].dus || 0, pcs: b.qty[k].pcs || 0 }; });
+      return { outletId: b.outletId, outletNama: b.outletNama, qty: q };
+    });
+  }
+  function rowOf(baris, o) {
+    var r = baris.filter(function (b) { return b.outletId === o.id; })[0];
+    if (!r) { r = { outletId: o.id, outletNama: o.nama, qty: {} }; baris.push(r); }
+    return r;
+  }
+  // Atur jumlah satu barang untuk satu outlet. Ditolak bila melebihi sumber.
+  function setQty(a, outlet, key, dus, pcs) {
+    var d = parseIntSafe(dus, 'Dus'), p = parseIntSafe(pcs, 'Pcs');
+    if (d.error || p.error) return { ok: false, error: d.error || p.error };
+    var baris = cloneBaris(a.baris), r = rowOf(baris, outlet);
+    r.qty[key] = { dus: d.value, pcs: p.value };
+    var c = calcAlokasi({ sumber: a.sumber, baris: baris });
+    if (c.errors.length) return { ok: false, error: c.errors[0] };
+    return { ok: true, baris: baris };
+  }
+  // Bagi rata SISA tiap barang ke outlet terpilih (dus & pcs terpisah, bilangan bulat).
+  // Sisa pembagian diberikan bergiliran agar merata antar barang.
+  function bagiRata(a, outlets) {
+    var baris = cloneBaris(a.baris), n = (outlets || []).length;
+    if (!n) return baris;
+    var c = calcAlokasi(a);
+    outlets.forEach(function (o) { rowOf(baris, o); });
+    c.items.forEach(function (it, idx) {
+      [['dus', it.sisaDus], ['pcs', it.sisaPcs]].forEach(function (fr) {
+        var f = fr[0], r = fr[1];
+        if (r <= 0) return;
+        var base = Math.floor(r / n), extra = r % n;
+        outlets.forEach(function (o, j) {
+          var add = base + (((j - idx) % n + n) % n < extra ? 1 : 0);
+          if (!add) return;
+          var row = rowOf(baris, o);
+          row.qty[it.key] = row.qty[it.key] || { dus: 0, pcs: 0 };
+          row.qty[it.key][f] += add;
+        });
+      });
+    });
+    return baris;
+  }
+  // Daftar perubahan untuk audit trail.
+  function diffBaris(src, before, after) {
+    var names = {}; ((src && src.items) || []).forEach(function (it) { names[it.key] = it.nama; });
+    var m = {}, out = [];
+    function put(b, side) { (b || []).forEach(function (r) { Object.keys(r.qty || {}).forEach(function (k) { var id = r.outletId + '\u0000' + k; m[id] = m[id] || { o: r.outletNama, k: k }; m[id][side] = r.qty[k]; }); }); }
+    put(before, 'a'); put(after, 'b');
+    Object.keys(m).forEach(function (id) {
+      var x = m[id], a = x.a || { dus: 0, pcs: 0 }, b = x.b || { dus: 0, pcs: 0 };
+      if ((a.dus || 0) !== (b.dus || 0) || (a.pcs || 0) !== (b.pcs || 0)) {
+        out.push(x.o + ' · ' + (names[x.k] || x.k) + ': ' + (a.dus || 0) + ' dus ' + (a.pcs || 0) + ' pcs → ' + (b.dus || 0) + ' dus ' + (b.pcs || 0) + ' pcs');
+      }
+    });
+    return out.sort();
+  }
+  function normAlokasi(list) {
+    return (Array.isArray(list) ? list : []).filter(function (a) { return a && a.id && a.sumber && Array.isArray(a.sumber.items); }).map(function (a) {
+      return {
+        id: str(a.id), dibuat: str(a.dibuat), tanggal: str(a.tanggal), status: ['draft', 'dikonfirmasi', 'dibatalkan'].indexOf(a.status) >= 0 ? a.status : 'draft',
+        dikonfirmasi: str(a.dikonfirmasi), label: LABEL_ALOKASI, sumber: a.sumber, baris: cloneBaris(a.baris),
+        audit: Array.isArray(a.audit) ? a.audit.map(function (x) { return { waktu: str(x.waktu), aksi: str(x.aksi), detail: Array.isArray(x.detail) ? x.detail.map(str) : [str(x.detail)] }; }) : []
+      };
+    });
+  }
+
   /* ---------------- struktur data V2 ---------------- */
   function emptyState() {
-    return { app: 'salesman-cash-assistant', v: 2, barang: [], outlet: [], nota: [], draft: null, legacyV1: null, migrasiV1: null };
+    return { app: 'salesman-cash-assistant', v: 2, barang: [], outlet: [], nota: [], alokasi: [], draft: null, legacyV1: null, migrasiV1: null };
   }
   function toIntOrNull(v, rupiah) {
     var p = parseIntSafe(v, 'x', { emptyIsNull: true, rupiah: !!rupiah });
@@ -685,6 +886,7 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
         dibuat: str(n.dibuat), diubah: str(n.diubah), demo: !!n.demo, legacy: n.legacy || null
       };
     });
+    s.alokasi = normAlokasi(o.alokasi); // modul alokasi internal (terpisah dari nota)
     s.draft = o.draft || null;
     s.legacyV1 = o.legacyV1 || null;
     s.migrasiV1 = o.migrasiV1 || null;
@@ -750,7 +952,7 @@ details.zero summary{cursor:pointer;font-weight:600;color:var(--mut);padding:10p
     parseIntSafe: parseIntSafe, parseRp: parseRp, num: num, formatRp: formatRp, suggestHargaPcs: suggestHargaPcs, dusPcsText: dusPcsText,
     calcLine: calcLine, calcNota: calcNota, validateForSave: validateForSave,
     sameNoNota: sameNoNota, targetJenis: targetJenis, TARGET_JENIS: TARGET_JENIS, ST_OK: ST_OK, ST_KURANG: ST_KURANG, ST_KOSONG: ST_KOSONG, identicalNotas: identicalNotas, filterNotas: filterNotas, rekap: rekap, verifyRekap: verifyRekap,
-    emptyState: emptyState, normalizeV2: normalizeV2, migrateV1: migrateV1, readBackup: readBackup, toCSV: toCSV, mapBy: mapBy
+    emptyState: emptyState, LABEL_ALOKASI: LABEL_ALOKASI, buildSumber: buildSumber, calcAlokasi: calcAlokasi, setQty: setQty, bagiRata: bagiRata, diffBaris: diffBaris, normalizeV2: normalizeV2, migrateV1: migrateV1, readBackup: readBackup, toCSV: toCSV, mapBy: mapBy
   };
 });
 
@@ -841,7 +1043,7 @@ const selWord = v => v === null ? '' : v < 0 ? ' (kurang)' : v > 0 ? ' (lebih)' 
 const demoTag = x => x && x.demo ? '<span class="tag">DEMO</span>' : '';
 const bm = () => C.mapBy(S.barang, 'id');
 const om = () => C.mapBy(S.outlet, 'id');
-const sortNama = (a, b) => a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' });
+const sortNama = (a, b) => a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base', numeric: true });
 
 /* ---------- input Rupiah: ketik angka, tampil Rp otomatis, simpan integer ---------- */
 function formatRpInput(el) {
@@ -1185,6 +1387,9 @@ function targetBlock(tr) {
     <div class="scroll"><table><thead><tr><th>Tanggal</th><th class="num">Jenis</th><th>Status</th></tr></thead><tbody>${tr.hari.map(h => `<tr><td>${fmtTgl(h.tanggal)}</td><td class="num">${h.jenis}/${MIN_JENIS}</td><td>${badgeTarget(h.status)}${h.kurang ? ` <small>kurang ${h.kurang}</small>` : ''}<div class="msg mut" style="font-size:13px">${esc(h.barang.join(', '))}</div></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function renderRekap() {
+  const isAlo = rk.view === 'alokasi';
+  $('#rk-chips').hidden = isAlo; document.querySelector('#v-rekap .range').hidden = isAlo;
+  if (isAlo) { renderAlokasi(); return; }
   document.querySelectorAll('#rk-chips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === rk.p)));
   $('#rk-from').value = rk.from; $('#rk-to').value = rk.to;
   const R = C.rekap(S.nota, S.outlet, period()), TJ = C.targetJenis(S.nota, S.outlet, period());
@@ -1233,14 +1438,15 @@ function renderRekap() {
     ${s.multiHari ? `<div class="msg mut">Periode lebih dari 1 hari: target ${MIN_JENIS} jenis dinilai per hari. Outlet "memenuhi" bila semua hari transaksinya memenuhi.</div>` : `<div class="msg mut">Target: minimal ${MIN_JENIS} jenis barang berbeda per outlet per hari.</div>`}
     ${sumTiles(R.total)}
     ${cekHTML}
-    <div class="seg" id="rk-seg"><button type="button" data-v="outlet" aria-pressed="${rk.view === 'outlet'}">Per outlet</button><button type="button" data-v="barang" aria-pressed="${rk.view === 'barang'}">Per barang</button><button type="button" data-v="nota" aria-pressed="${rk.view === 'nota'}">Nota (${R.total.jumlahNota})</button></div>
+    <div class="seg" id="rk-seg" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-v="outlet" aria-pressed="${rk.view === 'outlet'}">Per outlet</button><button type="button" data-v="barang" aria-pressed="${rk.view === 'barang'}">Per barang</button><button type="button" data-v="nota" aria-pressed="${rk.view === 'nota'}">Nota (${R.total.jumlahNota})</button><button type="button" data-v="alokasi" aria-pressed="false">Alokasi</button></div>
     ${body}
     <div class="sec-h"><h2 style="font-size:16px">Export CSV · ${esc(periodLabel())}</h2></div>
     <div class="exp"><button class="btn" type="button" data-csv="outlet">Per outlet</button><button class="btn" type="button" data-csv="barang">Per barang</button><button class="btn" type="button" data-csv="detail">Detail nota</button></div>`;
 }
 $('#rk-main').addEventListener('click', e => {
   const v = e.target.closest('[data-v]'), og = e.target.closest('[data-og]'), nt = e.target.closest('[data-nota]'), cs = e.target.closest('[data-csv]');
-  if (v) { rk.view = v.dataset.v; renderRekap(); }
+  if (e.target.closest('[data-alo-ui]')) return;
+  if (v) { rk.view = v.dataset.v; alo.id = null; renderRekap(); }
   else if (og) { rk.outlet = og.dataset.og; renderRekap(); window.scrollTo(0, 0); }
   else if (nt) openNota(nt.dataset.nota);
   else if (cs) exportCSV(cs.dataset.csv, period());
@@ -1334,7 +1540,7 @@ function renderBackup() {
   if (lb) { const h = Math.floor((Date.now() - new Date(lb).getTime()) / 3600000); ago = h < 1 ? 'kurang dari 1 jam lalu' : h < 48 ? h + ' jam lalu' : Math.floor(h / 24) + ' hari lalu'; }
   $('#bk-last').textContent = lb ? new Date(lb).toLocaleString('id-ID') + ' (' + ago + ')' : 'Belum pernah';
   $('#bk-last').style.color = !lb || Date.now() - new Date(lb).getTime() > 7 * 864e5 ? 'var(--bad)' : '';
-  $('#bk-count').textContent = `Isi data sekarang: ${S.barang.length} barang, ${S.outlet.length} outlet, ${S.nota.length} nota.`;
+  $('#bk-count').textContent = `Isi data sekarang: ${S.barang.length} barang, ${S.outlet.length} outlet, ${S.nota.length} nota, ${(S.alokasi || []).length} alokasi internal.`;
   const raw1 = lsGet(K1), m = S.migrasiV1;
   $('#bk-v1').innerHTML = `<b>Data V1</b>` + (raw1 ? `<div class="msg mut">Data V1 lama masih tersimpan utuh di HP ini (tidak dihapus otomatis).</div>` : '<div class="msg mut">Tidak ada data V1 di HP ini.</div>') +
     (m ? `<div class="msg" style="color:var(--gd)">Dipindahkan ke V2 pada ${esc(new Date(m.waktu).toLocaleString('id-ID'))}: ${m.barang} barang, ${m.outlet} outlet, ${m.nota} nota.${m.peringatan && m.peringatan.length ? ' Catatan: ' + esc(m.peringatan.join('; ')) : ''}</div>` : '') +
@@ -1395,6 +1601,228 @@ $('#dm-clear').onclick = async () => {
   if (D().items.some(it => String(it.barangId).startsWith('demo-')) || String(D().outletId).startsWith('demo-')) S.draft = newDraft();
   persist(); route(); toast('Data DEMO dihapus');
 };
+
+/* =============== ALOKASI INTERNAL (modul tambahan) ===============
+   Data terpisah di S.alokasi. Tidak mengubah nota, tidak masuk rekap/target outlet.
+   Setiap perubahan dicatat di a.audit (riwayat, hanya ditambah). */
+let alo = { id: null };
+let aeCtx = null;
+const aloLabelHTML = '<div class="alabel"><b>ALOKASI INTERNAL — bukan transaksi outlet.</b> Pembagian internal dari penjualan asli. Bukan bukti pembelian outlet, tidak mengubah nota asli, dan tidak dihitung ke rekap maupun target outlet.</div>';
+const aloGet = () => (S.alokasi || []).find(a => a.id === alo.id);
+const qtyTxt = (d, p) => `${d} dus ${p} pcs`;
+const qShort = (d, p) => (d || p) ? [d ? d + ' dus' : '', p ? p + ' pcs' : ''].filter(Boolean).join(' ') : '–';
+const stBadge = st => st === 'dikonfirmasi' ? '<span class="b ok">DIKONFIRMASI</span>' : st === 'dibatalkan' ? '<span class="b bad">DIBATALKAN</span>' : '<span class="b warn">DRAFT</span>';
+const scopeTxt = s => s === 'all' ? 'semua nota' : 'nota tanpa outlet';
+function audit(a, aksi, detail) { (a.audit = a.audit || []).push({ waktu: new Date().toISOString(), aksi, detail: Array.isArray(detail) ? detail : [detail || ''] }); }
+function aloOutlets(a) {
+  const list = S.outlet.slice().sort(sortNama).map(o => ({ id: o.id, nama: o.nama, ada: true }));
+  (a.baris || []).forEach(b => { if (!list.some(o => o.id === b.outletId)) list.push({ id: b.outletId, nama: b.outletNama + ' (outlet dihapus)', ada: false }); });
+  return list;
+}
+function renderAlokasi() {
+  if (!S.alokasi) S.alokasi = [];
+  const main = $('#rk-main');
+  const seg = `<div class="seg" id="rk-seg" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-v="outlet" aria-pressed="false">Per outlet</button><button type="button" data-v="barang" aria-pressed="false">Per barang</button><button type="button" data-v="nota" aria-pressed="false">Nota</button><button type="button" data-v="alokasi" aria-pressed="true">Alokasi</button></div>`;
+  const a = aloGet();
+  if (!a) {
+    const list = S.alokasi.slice().sort((x, y) => (y.tanggal + y.dibuat).localeCompare(x.tanggal + x.dibuat));
+    main.innerHTML = seg + `<div data-alo-ui>${aloLabelHTML}<button class="btn pri wide" type="button" id="alo-new" style="margin:10px 0 12px">+ Alokasi baru</button>` +
+      (list.length ? '<div class="olist">' + list.map(x => {
+        const c = C.calcAlokasi(x);
+        return `<button class="orow" type="button" data-alo="${esc(x.id)}"><span><b>Alokasi ${fmtTgl(x.tanggal)}</b><br><small>Sumber: ${scopeTxt(x.sumber.scope)} (${x.sumber.notaIds.length} nota) · ${c.outlets.filter(o => o.jenis).length} outlet</small></span><span class="r">${stBadge(x.status)}<br><small>sisa ${esc(c.sisaNilai === null ? qtyTxt(c.sisaDus, c.sisaPcs) : rp(c.sisaNilai))}</small></span></button>`;
+      }).join('') + '</div>' : '<div class="empty">Belum ada alokasi internal.</div>') + '</div>';
+    return;
+  }
+  const c = C.calcAlokasi(a), draft = a.status === 'draft';
+  const cur = C.buildSumber(S.nota, a.sumber.tanggal, a.sumber.scope), changed = cur.sig !== a.sumber.sig;
+  const nos = a.sumber.noNota.filter(Boolean);
+  const sisaRows = c.items.map(it => {
+    const s = it.sisaDus || it.sisaPcs;
+    return `<tr${s ? ' style="background:var(--warnbg)"' : ''}><td>${esc(it.nama)}<br><small style="color:var(--mut)">${it.hargaDus != null ? esc(rp(it.hargaDus)) + '/dus' : ''}${it.hargaDus != null && it.hargaPcs != null ? ' · ' : ''}${it.hargaPcs != null ? esc(rp(it.hargaPcs)) + '/pcs' : ''}</small></td><td class="num">${qShort(it.sumberDus, it.sumberPcs)}</td><td class="num">${qShort(it.alokDus, it.alokPcs)}</td><td class="num"><b>${qShort(it.sisaDus, it.sisaPcs)}</b></td></tr>`;
+  }).join('');
+  const byO = C.mapBy(c.outlets, 'outletId');
+  const outs = aloOutlets(a).map(o => {
+    const x = byO[o.id], has = x && x.jenis;
+    return `<button class="orow ${has ? 's-ok' : 's-kosong'}" type="button" data-aout="${esc(o.id)}"><span><b>${esc(o.nama)}</b><br><small>${has ? x.jenis + ' jenis · ' + qtyTxt(x.dus, x.pcs) : 'belum ada alokasi'}</small></span><span class="r n">${has ? (x.nilai === null ? C.MISSING : esc(rp(x.nilai))) : ''}</span></button>`;
+  }).join('');
+  const sisaAda = c.sisaDus || c.sisaPcs;
+  main.innerHTML = seg + `<div data-alo-ui>
+    <button class="btn sm back" type="button" id="alo-back">← Daftar alokasi</button>
+    ${aloLabelHTML}
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px"><h2 style="font-size:22px;flex:1">Alokasi ${fmtTgl(a.tanggal)}</h2>${stBadge(a.status)}</div>
+    <div class="msg mut">Sumber: ${scopeTxt(a.sumber.scope)} tanggal ${fmtTgl(a.sumber.tanggal)} · ${a.sumber.notaIds.length} nota asli${nos.length ? ' (No. ' + esc(nos.join(', ')) + ')' : ''}. Salinan sumber disimpan saat alokasi dibuat.</div>
+    ${changed ? `<div class="msg warn">Nota sumber sudah berubah sejak alokasi dibuat. Alokasi ini tetap memakai salinan lama.${draft ? ' <button class="lnk" type="button" id="alo-resync">Perbarui sumber</button>' : ''}</div>` : ''}
+    ${c.errors.map(e => `<div class="msg bad">${esc(e)}</div>`).join('')}
+    <div class="tiles">
+      <div class="tile"><span>Penjualan asli (sumber)</span><b class="n">${esc(rp(c.sumberNilai))}</b></div>
+      <div class="tile"><span>Sudah dialokasikan</span><b class="n">${esc(rp(c.alokNilai))}</b></div>
+      <div class="tile main"${sisaAda ? ' style="background:var(--warnbg);border-color:#d79a00"' : ''}><span>Sisa belum dialokasikan</span><b class="n" id="alo-sisa">${esc(rp(c.sisaNilai))}</b><div class="msg">${qtyTxt(c.sisaDus, c.sisaPcs)}</div></div>
+    </div>
+    <div class="sec-h"><h2>Sisa barang</h2></div>
+    <div class="scroll"><table style="font-size:14px"><thead><tr><th>Barang</th><th class="num">Sumber</th><th class="num">Dibagi</th><th class="num">Sisa</th></tr></thead><tbody>${sisaRows}</tbody></table></div>
+    <div class="sec-h"><h2>Per outlet</h2></div>
+    ${draft ? '<div class="grid2" style="margin-bottom:10px"><button class="btn" type="button" id="alo-bagi">Bagi rata sisa…</button><button class="btn bad" type="button" id="alo-clear">Kosongkan</button></div>' : '<div class="msg mut" style="margin-bottom:8px">Terkunci. Buka untuk revisi bila perlu mengubah.</div>'}
+    <div class="olist">${outs || '<div class="empty">Belum ada outlet di Master Data.</div>'}</div>
+    <div style="display:grid;gap:8px;margin-top:14px">
+      ${draft ? '<button class="btn pri wide" type="button" id="alo-konf">Konfirmasi hasil alokasi</button>' : ''}
+      ${a.status === 'dikonfirmasi' ? `<div class="msg" style="color:var(--gd)">Dikonfirmasi ${esc(new Date(a.dikonfirmasi).toLocaleString('id-ID'))}.</div><button class="btn wide" type="button" id="alo-rev">Buka untuk revisi</button>` : ''}
+      <button class="btn wide" type="button" id="alo-csv">Export CSV alokasi internal</button>
+      ${a.status !== 'dibatalkan' ? '<button class="btn bad wide" type="button" id="alo-cancel">Batalkan alokasi</button>' : ''}
+    </div>
+    <details style="margin-top:14px" id="alo-audit"><summary style="cursor:pointer;font-weight:700;padding:8px 0">Riwayat perubahan (${(a.audit || []).length})</summary>
+      <div class="olist">${(a.audit || []).slice().reverse().map(x => `<div class="card" style="padding:10px"><b>${esc(x.aksi)}</b> <small style="color:var(--mut)">${esc(new Date(x.waktu).toLocaleString('id-ID'))}</small>${x.detail.filter(Boolean).map(d => `<div class="msg mut" style="font-size:13px">${esc(d)}</div>`).join('')}</div>`).join('')}</div>
+    </details>
+  </div>`;
+}
+$('#rk-main').addEventListener('click', async e => {
+  const t = e.target;
+  if (!t.closest('[data-alo-ui]')) return;
+  if (t.closest('#alo-new')) { openAloForm(); return; }
+  const ao = t.closest('[data-alo]'); if (ao) { alo.id = ao.dataset.alo; renderRekap(); window.scrollTo(0, 0); return; }
+  if (t.closest('#alo-back')) { alo.id = null; renderRekap(); return; }
+  const a = aloGet(); if (!a) return;
+  const out = t.closest('[data-aout]');
+  if (out) { if (a.status !== 'draft') { toast('Terkunci. Tekan "Buka untuk revisi" dulu.'); return; } openAloEdit(out.dataset.aout); return; }
+  if (t.closest('#alo-bagi')) { openAloBagi(); return; }
+  if (t.closest('#alo-konf')) { openAloKonf(); return; }
+  if (t.closest('#alo-csv')) { exportAlokasi(a); return; }
+  if (t.closest('#alo-clear')) {
+    if (!a.baris.length) return;
+    if (!(await ask('Kosongkan semua alokasi di draft ini? Perubahan tercatat di riwayat.', 'Kosongkan'))) return;
+    const d = C.diffBaris(a.sumber, a.baris, []); a.baris = []; audit(a, 'Semua alokasi dikosongkan', d); persist(); renderRekap(); return;
+  }
+  if (t.closest('#alo-rev')) {
+    if (!(await ask('Buka alokasi ini untuk revisi? Status kembali DRAFT dan tercatat di riwayat.', 'Buka revisi', false))) return;
+    a.status = 'draft'; audit(a, 'Dibuka untuk revisi'); persist(); renderRekap(); return;
+  }
+  if (t.closest('#alo-cancel')) {
+    if (!(await ask('Batalkan alokasi ini? Datanya dan riwayatnya tetap disimpan untuk pemeriksaan, ditandai DIBATALKAN.', 'Batalkan alokasi'))) return;
+    a.status = 'dibatalkan'; audit(a, 'Dibatalkan'); persist(); renderRekap(); return;
+  }
+  if (t.closest('#alo-resync')) {
+    const cur = C.buildSumber(S.nota, a.sumber.tanggal, a.sumber.scope);
+    if (!(await ask(`Perbarui sumber dengan nota terbaru (${cur.notaIds.length} nota, ${rp(cur.nilai)})? Alokasi yang ada tetap; bila melebihi sumber baru akan ditandai.`, 'Perbarui sumber', false))) return;
+    audit(a, 'Sumber diperbarui', [`Sebelum: ${a.sumber.notaIds.length} nota, ${rp(a.sumber.nilai)}`, `Sesudah: ${cur.notaIds.length} nota, ${rp(cur.nilai)}`]);
+    a.sumber = cur; persist(); renderRekap();
+  }
+});
+
+function openAloForm() {
+  $('#af-tgl').value = rk.from && rk.from === rk.to ? rk.from : today();
+  $('#af-scope').value = 'none'; aloPreview(); openOv('#aform');
+}
+function aloPreview() {
+  const s = C.buildSumber(S.nota, $('#af-tgl').value, $('#af-scope').value);
+  const td = s.items.reduce((x, i) => x + i.dus, 0), tp = s.items.reduce((x, i) => x + i.pcs, 0);
+  $('#af-prev').innerHTML = s.items.length
+    ? `<b>${s.notaIds.length} nota asli · ${s.items.length} jenis · ${td} dus ${tp} pcs · ${esc(rp(s.nilai))}</b><div class="msg mut">${esc(s.items.map(i => i.nama).join(', '))}</div>`
+    : `<div class="msg warn">Tidak ada nota (${esc(scopeTxt(s.scope))}) pada tanggal ini.</div>`;
+  $('#af-ok').disabled = !s.items.length;
+}
+['#af-tgl', '#af-scope'].forEach(x => $(x).addEventListener('change', aloPreview));
+$('#af-ok').onclick = () => {
+  const s = C.buildSumber(S.nota, $('#af-tgl').value, $('#af-scope').value);
+  if (!s.items.length) return;
+  const a = { id: uid(), dibuat: new Date().toISOString(), tanggal: s.tanggal, status: 'draft', dikonfirmasi: '', label: C.LABEL_ALOKASI, sumber: s, baris: [], audit: [] };
+  audit(a, 'Dibuat', [`Sumber: ${scopeTxt(s.scope)} ${fmtTgl(s.tanggal)}, ${s.notaIds.length} nota asli, ${rp(s.nilai)}`]);
+  S.alokasi.push(a);
+  if (!persist()) { S.alokasi.pop(); toast('Gagal menyimpan ke HP'); return; }
+  closeOv('#aform'); alo.id = a.id; renderRekap(); window.scrollTo(0, 0);
+};
+
+function stepper(attr, f, v, label) {
+  return `<div class="stp"><span>${f === 'dus' ? 'Dus' : 'Pcs'}</span><div><button type="button" data-${attr}="${f}" data-d="-1" aria-label="Kurangi ${f}">−</button><input data-aq="${f}" inputmode="numeric" value="${v || ''}" placeholder="0" aria-label="${f} ${esc(label)}"><button type="button" data-${attr}="${f}" data-d="1" aria-label="Tambah ${f}">+</button></div></div>`;
+}
+function openAloEdit(oid) {
+  const a = aloGet(), o = aloOutlets(a).find(x => x.id === oid); if (!o) return;
+  const c = C.calcAlokasi(a), row = (a.baris.find(b => b.outletId === oid) || { qty: {} }).qty;
+  aeCtx = { oid, nama: o.nama.replace(/ \(outlet dihapus\)$/, '') };
+  $('#ae-t').textContent = o.nama;
+  $('#ae-list').innerHTML = c.items.map(it => {
+    const q = row[it.key] || { dus: 0, pcs: 0 };
+    return `<div class="it" data-k="${esc(it.key)}"><div class="it-h"><div><b>${esc(it.nama)}</b><small>Bisa diberikan maks. ${it.sisaDus + (q.dus || 0)} dus ${it.sisaPcs + (q.pcs || 0)} pcs</small></div></div><div class="qty">${stepper('ast', 'dus', q.dus, it.nama)}${stepper('ast', 'pcs', q.pcs, it.nama)}</div></div>`;
+  }).join('');
+  $('#ae-err').textContent = ''; openOv('#aedit');
+}
+$('#ae-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-ast]'); if (!b) return;
+  const inp = b.parentElement.querySelector('input'); inp.value = Math.max(0, intFrom(inp) + +b.dataset.d) || '';
+});
+$('#ae-list').addEventListener('input', e => { if (e.target.dataset.aq) intFrom(e.target); });
+$('#ae-save').onclick = () => {
+  const a = aloGet(); if (!a || a.status !== 'draft') return;
+  const before = JSON.parse(JSON.stringify(a.baris)), cand = { sumber: a.sumber, baris: JSON.parse(JSON.stringify(a.baris)) };
+  let row = cand.baris.find(b => b.outletId === aeCtx.oid);
+  if (!row) { row = { outletId: aeCtx.oid, outletNama: aeCtx.nama, qty: {} }; cand.baris.push(row); }
+  document.querySelectorAll('#ae-list .it').forEach(el => {
+    const k = el.dataset.k, d = intFrom(el.querySelector('[data-aq=dus]')), p = intFrom(el.querySelector('[data-aq=pcs]'));
+    if (d || p) row.qty[k] = { dus: d, pcs: p }; else delete row.qty[k];
+  });
+  if (!Object.keys(row.qty).length) cand.baris = cand.baris.filter(b => b !== row);
+  const c = C.calcAlokasi(cand);
+  if (c.errors.length) { $('#ae-err').textContent = c.errors[0]; return; }
+  const diff = C.diffBaris(a.sumber, before, cand.baris);
+  closeOv('#aedit');
+  if (!diff.length) return;
+  a.baris = cand.baris; audit(a, 'Alokasi diubah: ' + aeCtx.nama, diff); persist(); renderRekap(); toast('Alokasi disimpan (draft)');
+};
+
+function openAloBagi() {
+  const a = aloGet();
+  $('#ab-list').innerHTML = aloOutlets(a).filter(o => o.ada).map(o => `<label><input type="checkbox" value="${esc(o.id)}" checked> ${esc(o.nama)}</label>`).join('') || '<div class="msg warn">Belum ada outlet di Master Data.</div>';
+  openOv('#abagi');
+}
+$('#ab-all').onclick = () => document.querySelectorAll('#ab-list input').forEach(i => { i.checked = true; });
+$('#ab-none').onclick = () => document.querySelectorAll('#ab-list input').forEach(i => { i.checked = false; });
+$('#ab-ok').onclick = () => {
+  const a = aloGet(); if (!a || a.status !== 'draft') return;
+  const ids = [...document.querySelectorAll('#ab-list input:checked')].map(i => i.value);
+  const sel = aloOutlets(a).filter(o => ids.includes(o.id)).map(o => ({ id: o.id, nama: o.nama }));
+  if (!sel.length) { toast('Centang minimal 1 outlet'); return; }
+  const c0 = C.calcAlokasi(a);
+  if (!c0.sisaDus && !c0.sisaPcs) { toast('Tidak ada sisa untuk dibagi'); closeOv('#abagi'); return; }
+  const before = a.baris, after = C.bagiRata(a, sel);
+  const chk = C.calcAlokasi({ sumber: a.sumber, baris: after });
+  if (chk.errors.length) { toast(chk.errors[0]); return; }
+  a.baris = after;
+  audit(a, `Bagi rata sisa ke ${sel.length} outlet`, [`Sisa sebelum: ${qtyTxt(c0.sisaDus, c0.sisaPcs)} (${rp(c0.sisaNilai)})`].concat(C.diffBaris(a.sumber, before, after)));
+  persist(); closeOv('#abagi'); renderRekap(); toast('Sisa dibagi rata (draft) — periksa lalu konfirmasi');
+};
+
+function openAloKonf() {
+  const a = aloGet(), c = C.calcAlokasi(a);
+  if (c.errors.length) { toast('Perbaiki dulu: ' + c.errors[0]); return; }
+  const n = c.outlets.filter(o => o.jenis).length;
+  $('#ak-body').innerHTML = aloLabelHTML + `
+    <div class="rowv"><span>Penjualan asli (sumber)</span><b class="n">${esc(rp(c.sumberNilai))}</b></div>
+    <div class="rowv"><span>Dialokasikan ke ${n} outlet</span><b class="n">${esc(rp(c.alokNilai))}</b></div>
+    <div class="rowv"><span>Sisa belum dialokasikan</span><b class="n">${esc(rp(c.sisaNilai))}</b></div>
+    ${c.sisaDus || c.sisaPcs ? `<div class="msg warn">Masih ada sisa ${qtyTxt(c.sisaDus, c.sisaPcs)} yang belum dialokasikan. Sisa tetap tercatat apa adanya.</div>` : '<div class="msg" style="color:var(--gd)">Semua barang sudah dialokasikan.</div>'}
+    <div class="msg mut">Setelah dikonfirmasi, alokasi terkunci. Perubahan berikutnya harus lewat "Buka untuk revisi" dan tercatat di riwayat.</div>`;
+  $('#ak-ck').checked = false; $('#ak-ok').disabled = true; openOv('#akonf');
+}
+$('#ak-ck').onchange = e => { $('#ak-ok').disabled = !e.target.checked; };
+$('#ak-ok').onclick = () => {
+  const a = aloGet(); if (!a || !$('#ak-ck').checked) return;
+  const c = C.calcAlokasi(a); if (c.errors.length) return;
+  a.status = 'dikonfirmasi'; a.dikonfirmasi = new Date().toISOString();
+  audit(a, 'Dikonfirmasi pengguna', [`Dialokasikan ${rp(c.alokNilai)} ke ${c.outlets.filter(o => o.jenis).length} outlet`, `Sisa ${qtyTxt(c.sisaDus, c.sisaPcs)} (${rp(c.sisaNilai)})`, 'Pengguna menyatakan paham: alokasi internal, bukan transaksi outlet']);
+  persist(); closeOv('#akonf'); renderRekap(); toast('Alokasi dikonfirmasi & dikunci');
+};
+
+async function exportAlokasi(a) {
+  const c = C.calcAlokasi(a), L = C.LABEL_ALOKASI, st = a.status.toUpperCase(), nos = a.sumber.noNota.filter(Boolean);
+  const head = ['Jenis data', 'ID alokasi', 'Tanggal', 'Status', 'Outlet', 'Barang', 'Dus', 'Pcs', 'Nilai (harga sumber)'];
+  const rows = [];
+  c.outlets.forEach(o => o.items.forEach(i => rows.push([L, a.id, a.tanggal, st, o.outletNama, i.nama, i.dus, i.pcs, i.nilai])));
+  c.items.filter(i => i.sisaDus || i.sisaPcs).forEach(i => rows.push([L, a.id, a.tanggal, st, '(SISA BELUM DIALOKASIKAN)', i.nama, i.sisaDus, i.sisaPcs, null]));
+  rows.push([], ['CATATAN', 'Data ini adalah ALOKASI INTERNAL dari penjualan asli. Bukan transaksi outlet dan bukan bukti pembelian outlet.'],
+    ['Sumber', `${scopeTxt(a.sumber.scope)} ${a.sumber.tanggal}; ${a.sumber.notaIds.length} nota asli${nos.length ? ' (No. ' + nos.join(', ') + ')' : ''}`],
+    ['Nilai sumber', c.sumberNilai], ['Nilai dialokasikan', c.alokNilai], ['Nilai sisa', c.sisaNilai], [], ['RIWAYAT PERUBAHAN', 'Waktu', 'Aksi', 'Rincian']);
+  (a.audit || []).forEach(x => rows.push(['AUDIT', x.waktu, x.aksi, x.detail.filter(Boolean).join(' | ')]));
+  const ok = await saveFile(`SCA_ALOKASI_INTERNAL_${a.tanggal}_${a.status}.csv`, C.toCSV(head, rows, ';'), 'text/csv');
+  if (ok) { audit(a, 'Diekspor ke CSV'); persist(); renderRekap(); }
+}
 
 /* ---------- banner ---------- */
 function renderBanner() {
